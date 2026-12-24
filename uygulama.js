@@ -78,11 +78,11 @@ ${ac ? '<p class="kucuk">Dosyalar sana bu adla gelir. Şifren en az 8 karakter o
   gonder: () => { const d = S.dosyalar, t = d.length ? parca(d[0].name) : null, top = d.reduce((n, x) => n + x.size, 0);
     let k = S.kisiler.filter((x) => x.durum === 'kabul').map((x) => x.ad); if (S.kime !== S.ben.ad && k.indexOf(S.kime) > 3) k = [S.kime, ...k.filter((x) => x !== S.kime)]; if (S.kime !== S.ben.ad && !k.includes(S.kime)) k.unshift(S.kime);
     const satir = d.length ? `<button class="sat" data-is="sec" ${S.mesgul ? 'disabled' : ''}>${DOSYA}<div><div class="a">${d.length > 1 ? d.length + ' dosya' : e_(t.a)}</div><div class="b">${d.length > 1 ? boy(top) : t.t + ', ' + boy(top)}</div></div><span class="kucuk">Değiştir</span></button>` : `<button class="sat bos" data-is="sec">${DOSYA}<div><div class="a">Dosya seç</div><div class="b">En çok 50 MB</div></div></button>`;
-    return ust() + kart('Kime uçsun?', satir + `<div class="iki">
+    return ust() + kart('Kime uçsun?', satir + `<div class="iki alti">
 <button class="kisi" data-is="kime" data-d="${e_(S.ben.ad)}" aria-pressed="${S.kime === S.ben.ad}" ${S.mesgul ? 'disabled' : ''}>${simge(S.ben.tur === 'telefon' ? PC : TEL)}<span>Kendime</span></button>
 ${k.slice(0, 4).map((a) => `<button class="kisi" data-is="kime" data-d="${e_(a)}" aria-pressed="${S.kime === a}" ${S.mesgul ? 'disabled' : ''}>${yuz(a)}<span>${e_(a)}</span></button>`).join('')}
-<button class="kisi" data-is="git" data-d="kisi" ${S.mesgul ? 'disabled' : ''}>${ARTI}<span>Yeni kişi</span></button></div>${S.kime === S.ben.ad && S.pcVar && d.length ? `<div class="uc" role="group" aria-label="Bilgisayarda ne olsun">${[['', 'Kaydet'], ['yazdir', 'Yazdır'], ['ikisi', 'İkisi de']].map(([v, a]) => `<button data-is="yap" data-d="${v}" aria-pressed="${S.yap === v}" ${S.mesgul ? 'disabled' : ''}>${a}</button>`).join('')}</div>` : ''}${uyari()}
-${S.mesgul ? `<div role="status"><p class="kucuk" id="durum" style="margin-bottom:8px">${S.mesgul}</p><div class="cubuk"><i id="cubuk"></i></div></div>` : `<button class="d k t" data-is="ucur" ${d.length ? '' : 'disabled'}>Uçur</button>`}`)
+<button class="kisi" data-is="git" data-d="kisi" ${S.mesgul ? 'disabled' : ''}>${ARTI}<span>Yeni kişi</span></button></div>${S.pcVar ? `<div class="uc" ${S.kime === S.ben.ad ? '' : 'aria-hidden="true"'} role="group" aria-label="Bilgisayarda ne olsun">${[['', 'Kaydet'], ['yazdir', 'Yazdır'], ['ikisi', 'İkisi de']].map(([v, a]) => `<button data-is="yap" data-d="${v}" aria-pressed="${S.yap === v}" ${S.mesgul ? 'disabled' : ''}>${a}</button>`).join('')}</div>` : ''}${uyari()}
+${S.mesgul ? `<div role="status" class="gidis"><p class="kucuk" id="durum" style="margin-bottom:8px">${S.mesgul}</p><div class="cubuk"><i id="cubuk"></i></div></div>` : `<button class="d k t" data-is="ucur" ${d.length ? '' : 'disabled'}>Uçur</button>`}`)
       + `<p class="alt">${S.ben.tur === 'telefon' ? 'Dosya telefonda ayrıca saklanmaz.' : ''}</p>` + sek(); },
   gelen: () => { const [l, alt] = sayfala(gelenler(), innerHeight > 760 ? 3 : 2), tel = S.ben.tur === 'telefon';
     const ic = l.map((g) => { const p = parca(g.ad), kim = g.kendim ? (g.cihaz ? e_(g.cihaz) : 'Kendinden') : '@' + e_(g.kimden), m = S.mesgul === g.id, dis = S.mesgul ? 'disabled' : '';
@@ -140,16 +140,18 @@ function tazele(hepsi = true) {
     await Promise.all(S.hesaplar.filter((h) => hepsi || h === S.ben).map(async (o) => {
       try {
         const [g, k] = await Promise.all([api.gelenler(o), o === S.ben ? api.kisiler(o) : null]);
-        S.gelen[o.ad] = g; if (k && o === S.ben) S.kisiler = k;
+        S.gelen[o.ad] = g; if (k && o === S.ben) { S.kisiler = k; ekranSakla(); }
       } catch (e) { await dustu(o, e, true); }
     }));
     if (!S.mesgul && ['gonder', 'gelen', 'hesaplar'].includes(S.ekran) && once !== JSON.stringify([S.gelen, S.kisiler], (k, v) => k === 'h' ? 0 : v)) ciz();
   })().finally(() => { tazeleniyor = null; if (tekrar) { tekrar = false; tazele(); } });
 }
+// Kişiler bir dahaki açılışta hemen çizilsin, ekran sonradan büyüyüp oynamasın.
+const ekranSakla = () => hafiza.yaz('ekran-' + S.ben.ad, JSON.stringify({ kisiler: S.kisiler, pcVar: S.pcVar }));
 function gec(o, ekran) {
-  S.ben = o; S.kime = o.ad; S.kisiler = []; S.pcVar = false; S.yap = ''; hafiza.yaz('secili', o.ad); hazir.clear();
+  S.ben = o; S.kime = o.ad; { let e = {}; try { e = JSON.parse(hafiza.oku('ekran-' + o.ad)) || {}; } catch { /* ilk açılış */ } S.kisiler = e.kisiler || []; S.pcVar = !!e.pcVar; } S.yap = ''; hafiza.yaz('secili', o.ad); hazir.clear();
   git(ekran || (!S.dosyalar.length && gelenler(o).length ? 'gelen' : 'gonder'));
-  api.ben(o).then((b) => { if (S.ben === o) { S.pcVar = b.cihazlar.some((c) => c.tur === 'bilgisayar' && c.id !== o.cihaz); if (S.ekran === 'gonder' && !S.mesgul) ciz(); } }).catch(() => {});
+  api.ben(o).then((b) => { if (S.ben === o) { S.pcVar = b.cihazlar.some((c) => c.tur === 'bilgisayar' && c.id !== o.cihaz); ekranSakla(); if (S.ekran === 'gonder' && !S.mesgul) ciz(); } }).catch(() => {});
   // Bekleyen dosya varsa önce o görünür.
   tazele().then(() => { if (S.ben === o && S.ekran === 'gonder' && !ekran && !S.mesgul && !S.dosyalar.length && gelenler(o).length) git('gelen'); });
 }
@@ -290,7 +292,7 @@ const IS = {
   async cihazSil(d) { const o = S.yeni || S.ben; try { await api.cihazSil(o, d); S.cihazlar = S.cihazlar.filter((c) => c.id !== d); if (S.yeni) await cihazTamam(); else ciz(); } catch (e) { goster(e); } },
   async cik() {
     const o = S.ben; try { await api.cihazSil(o, o.cihaz); } catch (e) { if (e.kod !== 'giris_gerekli') return goster(e); }
-    o.cikti = true; await depo.sil('hesaplar', o.ad); S.hesaplar = S.hesaplar.filter((h) => h !== o); delete S.gelen[o.ad]; hazir.clear();
+    o.cikti = true; await depo.sil('hesaplar', o.ad); S.hesaplar = S.hesaplar.filter((h) => h !== o); delete S.gelen[o.ad]; hafiza.yaz('ekran-' + o.ad, ''); hazir.clear();
     if (S.hesaplar[0]) gec(S.hesaplar[0]); else { S.ben = null; git('giris', { mod: 'gir' }); }
   },
   bildirim: bildirimDegis,
@@ -309,6 +311,8 @@ document.addEventListener('submit', async (e) => {
 });
 const dosyaKoy = (l) => { l = [...l]; const b = l.filter((d) => d.size + 65 > 5e7).length; S.dosyalar = l.filter((d) => d.size && d.size + 65 <= 5e7).slice(0, 20); if (b) bildir(b > 1 ? `${b} dosya 50 MB’tan büyük, alınmadı.` : HATA.buyuk); else if (l.length > 20) bildir('Bir kerede en çok 20 dosya gider.'); };
 sec.addEventListener('change', () => { if (sec.files.length) dosyaKoy(sec.files); sec.value = ''; S.uyari = ''; ciz(); });
+// iPhone sayfanın iki parmakla büyütülmesini etiketle engellemiyor.
+document.addEventListener('gesturestart', (e) => e.preventDefault());
 document.addEventListener('dragover', (e) => e.preventDefault());
 document.addEventListener('drop', (e) => { e.preventDefault(); if (S.ben && !S.mesgul && e.dataTransfer.files.length) { dosyaKoy(e.dataTransfer.files); git('gonder'); } });
 addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); S.kurIstem = e; if (S.ekran === 'hesaplar') ciz(); });

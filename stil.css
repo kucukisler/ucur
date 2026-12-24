@@ -2,8 +2,8 @@
 @font-face{font-family:Lexend;font-weight:100 900;font-display:swap;src:url(lexend-b.woff2);unicode-range:U+100-130,U+132-2AF,U+1E00-1EFF,U+20A0-20C0}
 :root{--sari:#ffcf3d;--mor:#2a1a33;--kir:#d63a22;--sat:#f3ecf6;--cer:#cdbdd6;--ince:#e4d9ea;--sol:#5f5368}
 *{box-sizing:border-box;min-width:0}
-html{background:var(--sari);-webkit-text-size-adjust:100%}
-body{margin:0;color:var(--mor);font:16px/1.35 Lexend,'Segoe UI',sans-serif;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+html{background:var(--sari);touch-action:pan-y;-webkit-text-size-adjust:100%}
+body{margin:0;color:var(--mor);font:16px/1.35 Lexend,'Segoe UI',sans-serif;-webkit-tap-highlight-color:transparent;overscroll-behavior:none;touch-action:pan-y}
 h1,p{margin:0}h1{font-size:22px;line-height:1.15;font-weight:700}
 button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:manipulation}
 button:focus-visible,input:focus-visible{outline:3px solid var(--mor);outline-offset:2px}
@@ -19,7 +19,7 @@ main{flex:1;display:flex;flex-direction:column;justify-content:center;padding:12
 .kucuk{font-size:13px;color:var(--sol)}.kucuk b{color:var(--mor);font-weight:600}
 .sat{background:var(--sat);border-radius:14px;padding:10px 12px;display:flex;align-items:center;gap:12px;min-height:58px;width:100%;border:0;text-align:left}
 .sat>div{flex:1}.sat .a{font-size:15px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sat .b{font-size:13px;color:var(--sol);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.sat svg{flex:none}.sat.bos{background:#fff;border:2px dashed #8a7a94}
+.sat svg{flex:none}.sat.bos{padding:8px 10px;background:#fff;border:2px dashed #8a7a94}
 .iki{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .d{min-height:44px;padding:0 6px;border-radius:12px;font-size:15px;background:#fff;border:2px solid var(--cer);font-weight:500}
 .d.k{background:var(--kir);border-color:var(--kir);color:#fff;font-weight:600}.d.t{width:100%}
@@ -34,6 +34,8 @@ label{display:grid;gap:6px;font-size:14px;font-weight:500}
 .gir{display:flex;align-items:center;border:2px solid var(--cer);border-radius:12px;background:#fff;min-height:48px;padding:0 6px 0 14px}
 .gir:focus-within{border-color:var(--mor)}.gir input{flex:1;border:0;outline:0;background:none;min-height:44px;font-size:16px;padding:0}
 .gir button{border:0;background:none;min-height:44px;padding:0 8px;font-size:14px;font-weight:500;color:var(--sol)}
+.alti{min-height:182px;align-content:start}.gidis{min-height:44px;align-content:center;display:grid}
+.uc[aria-hidden]{visibility:hidden}
 .uc{display:grid;grid-template-columns:repeat(3,1fr);background:var(--sat);border-radius:12px;padding:4px}
 .uc button{min-height:40px;border:0;border-radius:9px;background:none;font-size:14px;font-weight:500}.uc [aria-pressed=true]{background:#fff;font-weight:600;box-shadow:0 0 0 2px var(--kir)}
 a.d{display:grid;place-items:center;color:inherit;text-decoration:none}.nok{border:0;background:none;width:44px;height:44px;margin:-4px -8px -4px 0;display:grid;place-items:center;border-radius:10px;flex:none}
@@ -50,5 +52,5 @@ a.d{display:grid;place-items:center;color:inherit;text-decoration:none}.nok{bord
 .sayfa{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px}
 #bild{position:fixed;left:20px;right:20px;bottom:calc(92px + env(safe-area-inset-bottom));max-width:390px;margin:0 auto;background:var(--mor);color:#fff;border-radius:14px;padding:6px 8px 6px 16px;min-height:52px;display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px}
 #bild button{border:0;background:none;color:var(--sari);font-weight:600;min-height:44px;padding:0 10px;flex:none}
-@media (max-height:640px){.ust{padding-top:8px;min-height:52px}.kart{padding:16px;gap:12px}.alt{display:none}.sek{margin-bottom:10px}}
+@media (max-height:640px){.alti{gap:8px}.ust{padding-top:8px;min-height:52px}.kart{padding:16px;gap:12px}.alt{display:none}.sek{margin-bottom:10px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
