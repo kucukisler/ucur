@@ -1,0 +1,14 @@
+{
+  "name": "Uçur", "short_name": "Uçur", "description": "Kullanıcı adıyla dosya gönder", "lang": "tr",
+  "id": "./", "start_url": "./", "scope": "./", "display": "standalone", "orientation": "portrait",
+  "background_color": "#ffcf3d", "theme_color": "#ffcf3d",
+  "icons": [
+    { "src": "simge-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "simge-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "simge-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "share_target": {
+    "action": "./paylas", "method": "POST", "enctype": "multipart/form-data",
+    "params": { "files": [{ "name": "dosya", "accept": ["*/*"] }] }
+  }
+}
