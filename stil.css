@@ -20,6 +20,7 @@ main{flex:1;display:flex;flex-direction:column;justify-content:center;padding:12
 .kucuk{font-size:13px;color:var(--sol)}.kucuk b{color:var(--mor);font-weight:600}
 .sat{background:var(--sat);border-radius:14px;padding:10px 12px;display:flex;align-items:center;gap:12px;min-height:58px;width:100%;border:0;text-align:left}
 .sat>div{flex:1}.sat .a{font-size:15px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sat .b{font-size:13px;color:var(--sol);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.b2{font-size:13px;color:var(--sol)}.kucuk a{color:#a32812}
 .sat svg{flex:none}.sat.bos{padding:8px 10px;background:#fff;border:2px dashed #8a7a94}
 .iki{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .d{min-height:44px;padding:0 6px;border-radius:12px;font-size:15px;background:#fff;border:2px solid var(--cer);font-weight:500}

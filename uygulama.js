@@ -8,8 +8,17 @@ const api = sunucu({
   kilit: (ad, f) => navigator.locks ? navigator.locks.request(ad, async () => f(await depo.oku('hesaplar', ad.slice(5)))) : f(),
   ...(self.UCUR_AYAR || {}),
 });
-// Paylaşılan kestirmenin iCloud bağlantısı. Boşken yalnızca elle kurulum gösterilir.
-const KESTIRME = self.UCUR_KESTIRME || '';
+// iOS 27 Kestirmeler'deki "betimle" kutusuna yapıştırılan kurulum komutu. Anahtar bilerek içinde değil.
+const KOMUT = `Bu kestirmedeki bütün işlemleri sil ve tam olarak şu sırayla kur. Kestirmenin adı Uçur olsun, Paylaşma Sayfasında gösterilsin; dosya, görüntü, ortam ve PDF kabul etsin.
+
+1. Metin işlemi: içinde yalnızca BURAYA_ANAHTAR yazsın.
+2. URL İçeriğini Al: adres https://nbmkpvgjmxjdsjqdzsor.supabase.co/functions/v1/kestirme , yöntem POST, istek gövdesi Form. Tek alan: Metin türünde, adı anahtar, değeri 1. adımdaki Metin.
+3. Metni Ayır: 2. adımın sonucu olan URL'nin İçeriği'ni Yeni Satırlar'a göre ayırsın.
+4. Listeden Seç: 3. adımda ayrılan metinden seçtirsin, soru "Kime uçsun?" olsun.
+5. URL İçeriğini Al: aynı adres, yöntem POST, istek gövdesi Form. Üç alan: Metin türünde anahtar = 1. adımdaki Metin; Metin türünde kime = 4. adımda Seçilen Öğe; DOSYA türünde dosya = Kestirme Girişi. dosya alanının türü kesinlikle Dosya olsun, Metin olmasın.
+6. Bildirim Göster: 5. adımın sonucu olan URL'nin İçeriği'ni göstersin.
+
+Alan adları küçük harfle tam olarak anahtar, kime, dosya olsun. Başka işlem ekleme.`;
 const hafiza = { oku: (k) => { try { return localStorage.getItem('ucur-' + k); } catch { return null; } }, yaz: (k, v) => { try { localStorage.setItem('ucur-' + k, v); } catch { /* gizli sekme */ } } };
 
 const HATA = {
@@ -100,10 +109,10 @@ ${S.mesgul ? `<div role="status" class="gidis"><p class="kucuk" id="durum" style
   detay: () => { const g = bul(S.detay), p = parca(g.ad);
     return ust() + kart('Beklesin mi?', `<div class="sat">${DOSYA}<div><div class="a">${e_(p.a)}</div><div class="b">${kalan(g)}</div></div></div><p class="kucuk">Dosya burada kilitli bekler. Silinmeden bir gün önce bildirim gelir${S.bildirim ? '' : ' (bildirimi açarsan)'}.</p>${uyari()}
 <div class="iki"><button class="d k" data-is="uzat" ${g.uzar && !S.mesgul ? '' : 'disabled'}>${g.uzar ? '7 gün daha beklet' : 'En çok 30 gün'}</button><button class="d" data-is="sil" ${S.mesgul ? 'disabled' : ''}>Sil</button></div>`, geri('gelen')); },
-  kestirme: () => ust(false) + kart('iPhone kestirmesi', KESTIRME ? `<p>WhatsApp’ta Paylaş’a basınca Uçur da çıksın.</p>
-<div class="sat"><div><div class="a">1. Kur’a bas</div><div class="b">Anahtarın kendiliğinden kopyalanır</div></div></div><div class="sat"><div><div class="a">2. Kestirmeyi Al’a bas</div><div class="b">Açılan Kestirmeler ekranında</div></div></div><div class="sat"><div><div class="a">3. Sorulunca yapıştır</div><div class="b">Kutuya basılı tut, Yapıştır</div></div></div>${uyari()}
-${S.kesAnahtar ? `<a class="d k t" href="${KESTIRME}">Kestirmeyi aç</a><button class="link" data-is="kopyala">Anahtarı yeniden kopyala</button>` : `<button class="d k t" data-is="kesKur" ${S.mesgul ? 'disabled' : ''}>${S.mesgul ? 'Hazırlanıyor…' : 'Kur'}</button><p class="kucuk">Daha önce kurduysan eski kestirmeyi sil, onun anahtarı artık çalışmaz.</p>`}` : S.kesAnahtar ? `<p>Bu senin kestirme anahtarın. Kestirmeyi eklerken sorulunca yapıştır. <b>Kimseyle paylaşma:</b> bilen, senin adınla dosya gönderebilir.</p><p class="kod" style="font-size:14px;overflow-wrap:anywhere">${S.kesAnahtar}</p><div class="iki"><button class="d k" data-is="kopyala">Kopyala</button><a class="d" href="kestirme.html">Rehberi aç</a></div>`
-    : `<p>Kestirmeyle WhatsApp’ta Paylaş’a basınca Uçur da çıkar.</p><p class="kucuk">Yeni anahtar alırsan eskisi çalışmaz.</p>${uyari()}<div class="iki"><button class="d k" data-is="kesAl" ${S.mesgul ? 'disabled' : ''}>Anahtar al</button><a class="d" href="kestirme.html">Rehberi aç</a></div>`, geri('cihazlar')),
+  kestirme: () => ust(false) + kart('iPhone kestirmesi', `<p class="kucuk">WhatsApp’ta Paylaş’a basınca Uçur da çıkar. iOS 27 gerekir, eskisinde <a href="kestirme.html">elle kurulur</a>.</p>
+<div class="sat"><div><div class="a">1. Komutu yapıştır</div><div class="b2">Kestirmeler’de + ile yeni kestirme aç, sağ üstteki çiçek simgesine bas, yapıştır</div></div></div><button class="d k t" data-is="kesKomut">Komutu kopyala</button>
+<div class="sat"><div><div class="a">2. Anahtarı yapıştır</div><div class="b2">En üstteki kutuda BURAYA_ANAHTAR yazısını sil, yerine yapıştır</div></div></div><button class="d t" data-is="kesAl" ${S.mesgul ? 'disabled' : ''}>${S.mesgul ? 'Hazırlanıyor…' : 'Anahtarı kopyala'}</button>
+<p class="kucuk">Yeni anahtar alınca eskisi çalışmaz. Anahtarını kimseye verme.</p>${uyari()}`, geri('cihazlar')),
   kisi: () => ust() + kart('Kime?', `<form id="kisiform" class="kart" style="padding:0;border-radius:0"><label>Kullanıcı adı<span class="gir"><input id="ad" autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false" maxlength="24" required value="${e_(S.form.kisi)}"></span></label>${uyari()}<button class="d k t" ${S.mesgul ? 'disabled' : ''}>${S.mesgul || 'Seç'}</button></form>
 <button class="d t" data-is="davetGonder" ${S.mesgul ? 'disabled' : ''}>Davet bağlantısı gönder</button><p class="kucuk">Uçur’u olmayana da gönderebilirsin. Dokunup girince birbirinize eklenirsiniz.</p>
 ${S.kisiler.length ? '<button class="link" data-is="git" data-d="kisiler">Kişilerimi düzenle</button>' : ''}`, geri('gonder')),
@@ -274,7 +283,7 @@ const IS = {
   anasayfa: () => { if (!S.mesgul && S.ekran !== 'gonder') git('gonder'); },
   davetEkle, davetGonder, davetBasla: (d) => git('giris', { mod: d }), davetGec: () => { davetSil(); gec(S.ben); },
   git: (d) => git(d, d === 'kisi' ? { form: { ...S.form, kisi: '' } } : {}), hesaplar: () => { git('hesaplar'); },
-  async kopyala() { try { await navigator.clipboard.writeText(S.ekran === 'kestirme' ? S.kesAnahtar : S.kod); bildir('Kopyalandı.'); } catch { bildir('Kopyalanamadı, elle yaz.'); } },
+  async kopyala() { try { await navigator.clipboard.writeText(S.kod); bildir('Kopyalandı.'); } catch { bildir('Kopyalanamadı, elle yaz.'); } },
   kodTamam() { S.kod = ''; if (S.yeni) girildi(); else git('hesaplar'); },
   mod: (d) => git('giris', { mod: d, form: { ad: $('ad').value, sifre: $('sifre').value } }),
   goster: (_, b) => { const i = $('sifre'), g = i.type === 'password'; i.type = g ? 'text' : 'password'; b.textContent = g ? 'Gizle' : 'Göster'; },
@@ -282,12 +291,15 @@ const IS = {
   sayfa: (d) => { S.sayfa += +d; ciz(); }, paylas: (d) => al(d, 'paylas'), kaydet: (d) => al(d, 'kaydet'), yazdir: (d) => al(d, 'yazdir'), yap: (d) => { S.yap = d; ciz(); }, detay: (d) => git('detay', { detay: d }),
   async uzat() { const o = S.ben, g = bul(S.detay); S.mesgul = 'uzat'; ciz(); try { g.biter = await api.uzat(o, g); g.uzar = new Date(g.an).getTime() + 29 * 864e5 > new Date(g.biter); git('gelen'); bildir(`Beklesin: ${kalan(g)}.`); } catch (e) { if (!await dustu(o, e)) goster(e); } },
   sil: () => { const g = bul(S.detay); git('gelen'); kaldir(S.ben, g); bildir('Silindi.'); },
+  async kesKomut() { try { await navigator.clipboard.writeText(KOMUT); bildir('Komut kopyalandı.'); } catch { bildir('Kopyalanamadı, yeniden dene.'); } },
+  kestirme: () => git('kestirme', { kesAnahtar: '' }), 
   // Safari panoya yazmaya yalnızca dokunuş anında izin verir; anahtar sonradan gelince yazılsın diye söz verilir.
-  async kesKur() {
-    const o = S.ben, soz = api.kestirmeAc(o); S.mesgul = 'al'; let oldu = true; const pano = (async () => { try { await navigator.clipboard.write([new ClipboardItem({ 'text/plain': soz.then((k) => new Blob([k], { type: 'text/plain' })) })]); } catch { oldu = false; } })(); ciz();
-    try { const k = await soz; await pano; git('kestirme', { kesAnahtar: k }); if (oldu) { bildir('Anahtar kopyalandı.'); location.href = KESTIRME; } else bildir('Kopyalamak için Anahtarı yeniden kopyala’ya bas.'); } catch (e) { if (!await dustu(o, e)) goster(e); }
+  async kesAl() {
+    const o = S.ben, soz = S.kesAnahtar ? Promise.resolve(S.kesAnahtar) : api.kestirmeAc(o); soz.catch(() => {});
+    const pano = (async () => { try { await navigator.clipboard.write([new ClipboardItem({ 'text/plain': soz.then((k) => new Blob([k], { type: 'text/plain' })) })]); return true; } catch { return false; } })();
+    S.mesgul = 'al'; ciz();
+    try { const k = await soz, oldu = await pano; S.kesAnahtar = k; S.mesgul = ''; S.uyari = ''; ciz(); bildir(oldu ? 'Anahtar kopyalandı.' : 'Bir kez daha bas, kopyalansın.'); } catch (e) { if (!await dustu(o, e)) goster(e); }
   },
-  kestirme: () => git('kestirme', { kesAnahtar: '' }), async kesAl() { const o = S.ben; S.mesgul = 'al'; ciz(); try { git('kestirme', { kesAnahtar: await api.kestirmeAc(o) }); } catch (e) { if (!await dustu(o, e)) goster(e); } }, kaldir: (d) => kaldir(S.ben, bul(d)),
   async karar(d, b) {
     const o = S.ben, g = bul(d), k = b.dataset.k; if (!g) return;
     try {
