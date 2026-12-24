@@ -1,6 +1,6 @@
 // Arka plan işçisi: Paylaş menüsünden gelen dosya, bildirimler, çevrimdışı açılış.
 importScripts('depo.js');
-const SURUM = 'ucur-2', KABUK = ['./', 'uygulama.js', 'stil.css', 'cekirdek.js', 'depo.js', 'lexend-a.woff2', 'lexend-b.woff2', 'simge-192.png', 'manifest.webmanifest'];
+const SURUM = 'ucur-3', KABUK = ['./', 'uygulama.js', 'stil.css', 'cekirdek.js', 'depo.js', 'lexend-a.woff2', 'lexend-b.woff2', 'simge-192.png', 'manifest.webmanifest'];
 self.addEventListener('install', (e) => e.waitUntil(caches.open(SURUM).then((c) => c.addAll(KABUK)).then(() => self.skipWaiting())));
 self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((l) => Promise.all(l.filter((k) => k.startsWith('ucur-') && k !== SURUM).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', (e) => {
@@ -17,7 +17,7 @@ self.addEventListener('fetch', (e) => {
   } else if (e.request.method === 'GET') {
     // Önce ağ: yeni sürüm hemen gelsin. Ağ yoksa saklanan kabuk açılır.
     e.respondWith(fetch(e.request).then((c) => {
-      if (c.ok && !u.search) { const k = c.clone(); e.waitUntil(caches.open(SURUM).then((x) => x.put(e.request, k))); }
+      if (c.ok && !u.search && !u.pathname.endsWith('.exe')) { const k = c.clone(); e.waitUntil(caches.open(SURUM).then((x) => x.put(e.request, k))); }
       return c;
     }).catch(async () => (await caches.match(e.request, { ignoreSearch: true })) || (e.request.mode === 'navigate' ? caches.match('./') : Response.error())));
   }
@@ -25,7 +25,7 @@ self.addEventListener('fetch', (e) => {
 self.addEventListener('push', (e) => {
   let v = {}; try { v = e.data.json(); } catch { /* boş bildirim */ }
   e.waitUntil(Promise.all([
-    self.registration.showNotification(v.kimden ? `@${v.kimden} sana dosya gönderdi` : 'Dosyan geldi', { body: v.hesap ? '@' + v.hesap : '', icon: 'simge-192.png', badge: 'rozet.png', tag: 'gelen-' + (v.hesap || ''), renotify: true, data: { hesap: v.hesap } }),
+    self.registration.showNotification(v.son ? 'Bekleyen dosyan yarın silinecek' : v.kimden ? `@${v.kimden} sana dosya gönderdi` : 'Dosyan geldi', { body: v.son ? 'Açıp 7 gün daha bekletebilirsin.' : v.hesap ? '@' + v.hesap : '', icon: 'simge-192.png', badge: 'rozet.png', tag: 'gelen-' + (v.hesap || ''), renotify: true, data: { hesap: v.hesap } }),
     self.clients.matchAll({ type: 'window' }).then((l) => l.forEach((c) => c.postMessage({ is: 'geldi' }))),
   ]));
 });

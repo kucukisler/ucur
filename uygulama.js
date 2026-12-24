@@ -1,6 +1,6 @@
 import { sunucu, adDuzelt, hata } from './cekirdek.js';
 const depo = self.depo, $ = (i) => document.getElementById(i), kok = $('kok'), sec = $('sec');
-const UA = navigator.userAgent, IOS = /iPhone|iPad|iPod/.test(UA) || (/Mac/.test(UA) && navigator.maxTouchPoints > 1), ANDROID = /Android/.test(UA), MOBIL = IOS || ANDROID;
+const UA = navigator.userAgent, IOS = /iPhone|iPad|iPod/.test(UA) || (/Mac/.test(UA) && navigator.maxTouchPoints > 1), ANDROID = /Android/.test(UA), WIN = /Windows NT/.test(UA), MOBIL = IOS || ANDROID;
 const kurulu = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 const api = sunucu({
   url: 'https://nbmkpvgjmxjdsjqdzsor.supabase.co', anahtar: 'sb_publishable_7NMO8bo2kOYcebWtkx26gA_CJ31d5XS',
@@ -22,6 +22,8 @@ const HATA = {
 const mesaj = (e) => { if (!e?.kod) console.error(e); return HATA[e?.kod] || 'Bir sorun çıktı, yeniden dene.'; };
 const e_ = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const boy = (n) => n < 1e6 ? Math.max(1, Math.round(n / 1e3)) + ' KB' : (n / 1e6).toLocaleString('tr', { maximumFractionDigits: 1 }) + ' MB';
+const kalan = (g) => { const s = (new Date(g.biter) - Date.now()) / 36e5; return s < 24 ? 'bugün silinir' : s < 48 ? 'yarın silinir' : Math.floor(s / 24) + ' gün sonra silinir'; };
+const yazdirilir = (g) => /\.(pdf|jpe?g|png|webp|gif)$/i.test(g.ad);
 const TUR = { pdf: 'PDF', doc: 'Word', docx: 'Word', xls: 'Excel', xlsx: 'Excel', ppt: 'PowerPoint', pptx: 'PowerPoint', jpg: 'Resim', jpeg: 'Resim', png: 'Resim', heic: 'Resim', webp: 'Resim', mp4: 'Video', mov: 'Video', mp3: 'Ses', m4a: 'Ses', opus: 'Ses', zip: 'ZIP', txt: 'Metin' };
 const parca = (ad) => { const m = /^(.+)\.([^.]{1,10})$/.exec(ad); return m ? { a: m[1], t: TUR[m[2].toLowerCase()] || m[2].toUpperCase() } : { a: ad, t: 'Dosya' }; };
 
@@ -34,7 +36,7 @@ const RENK = ['#ffcf3d', '#f7b7c9', '#b9e0c0', '#dcc8ee'];
 const yuz = (ad) => `<span class="yuz" style="background:${RENK[[...ad].reduce((n, c) => n + c.charCodeAt(0), 0) % 4]}">${e_(ad[0].toUpperCase())}</span>`;
 const simge = (s) => `<span class="yuz" style="background:#5b3a6e">${s}</span>`;
 
-const S = { ekran: 'yukleniyor', hesaplar: [], ben: null, dosyalar: [], kime: null, kisiler: [], gelen: {}, sayfa: 0, mod: 'gir', form: { ad: '', sifre: '' }, uyari: '', mesgul: '', yeni: null, tur: MOBIL ? 'telefon' : 'bilgisayar', cihazlar: null, kurIstem: null, bildirim: false };
+const S = { ekran: 'yukleniyor', hesaplar: [], ben: null, dosyalar: [], kime: null, kisiler: [], gelen: {}, sayfa: 0, mod: 'gir', form: { ad: '', sifre: '' }, uyari: '', mesgul: '', yeni: null, tur: MOBIL ? 'telefon' : 'bilgisayar', cihazlar: null, kurIstem: null, bildirim: false, yap: '', pcVar: false, detay: null, kesAnahtar: '' };
 const gelenler = (o = S.ben) => S.gelen[o?.ad] || [];
 const git = (ekran, x = {}) => { Object.assign(S, { uyari: '', mesgul: '', sayfa: 0 }, x, { ekran }); ciz(); };
 
@@ -73,7 +75,7 @@ ${ac ? '<p class="kucuk">Dosyalar sana bu adla gelir. Şifren en az 8 karakter o
     return ust() + kart('Kime uçsun?', satir + `<div class="iki">
 <button class="kisi" data-is="kime" data-d="${e_(S.ben.ad)}" aria-pressed="${S.kime === S.ben.ad}" ${S.mesgul ? 'disabled' : ''}>${simge(S.ben.tur === 'telefon' ? PC : TEL)}<span>Kendime</span></button>
 ${k.slice(0, 4).map((a) => `<button class="kisi" data-is="kime" data-d="${e_(a)}" aria-pressed="${S.kime === a}" ${S.mesgul ? 'disabled' : ''}>${yuz(a)}<span>${e_(a)}</span></button>`).join('')}
-<button class="kisi" data-is="git" data-d="kisi" ${S.mesgul ? 'disabled' : ''}>${ARTI}<span>Yeni kişi</span></button></div>${uyari()}
+<button class="kisi" data-is="git" data-d="kisi" ${S.mesgul ? 'disabled' : ''}>${ARTI}<span>Yeni kişi</span></button></div>${S.kime === S.ben.ad && S.pcVar && d.length ? `<div class="uc" role="group" aria-label="Bilgisayarda ne olsun">${[['', 'Kaydet'], ['yazdir', 'Yazdır'], ['ikisi', 'İkisi de']].map(([v, a]) => `<button data-is="yap" data-d="${v}" aria-pressed="${S.yap === v}" ${S.mesgul ? 'disabled' : ''}>${a}</button>`).join('')}</div>` : ''}${uyari()}
 ${S.mesgul ? `<div role="status"><p class="kucuk" id="durum" style="margin-bottom:8px">${S.mesgul}</p><div class="cubuk"><i id="cubuk"></i></div></div>` : `<button class="d k t" data-is="ucur" ${d.length ? '' : 'disabled'}>Uçur</button>`}`)
       + `<p class="alt">${S.ben.tur === 'telefon' ? 'Dosya telefonda ayrıca saklanmaz.' : ''}</p>` + sek(); },
   gelen: () => { const [l, alt] = sayfala(gelenler(), innerHeight > 760 ? 3 : 2), tel = S.ben.tur === 'telefon';
@@ -82,10 +84,16 @@ ${S.mesgul ? `<div role="status"><p class="kucuk" id="durum" style="margin-botto
         : !g.onay ? `<div class="iki"><button class="d k" data-is="karar" data-d="${g.id}" data-k="kabul" ${dis}>Kabul et</button><button class="d" data-is="karar" data-d="${g.id}" data-k="red" ${dis}>Reddet</button></div>`
           : m ? '<button class="d t" disabled>İniyor…</button>'
             : tel && paylasilir(g) ? `<div class="iki"><button class="d k" data-is="paylas" data-d="${g.id}" ${dis}>Paylaş</button><button class="d" data-is="kaydet" data-d="${g.id}" ${dis}>Telefona kaydet</button></div>`
+              : !tel && yazdirilir(g) ? `<div class="iki"><button class="d k" data-is="yazdir" data-d="${g.id}" ${dis}>Yazdır</button><button class="d" data-is="kaydet" data-d="${g.id}" ${dis}>Kaydet</button></div>`
               : `<button class="d k t" data-is="kaydet" data-d="${g.id}" ${dis}>${tel ? 'Telefona kaydet' : 'Bilgisayara kaydet'}</button>`;
-      return `<div class="dosya"><div class="sat">${DOSYA}<div><div class="a">${e_(p.a)}</div><div class="b">${g.bozuk ? '' : p.t + ', '}${kim}${g.onay ? '' : ', ilk kez gönderiyor'}</div></div></div>${dug}</div>`; }).join('');
-    const bosluk = `<p>Bekleyen dosya yok.</p>${bildirimOlur() && !S.bildirim ? '<button class="d t" data-is="bildirim">Dosya gelince haber ver</button>' : ''}`;
-    return ust() + kart(l.length ? 'Sana dosya geldi' : 'Gelenler', (ic || bosluk) + uyari() + alt) + `<p class="alt">${l.length ? 'Alınca listeden kalkar, Uçur’da kopyası kalmaz.' : ''}</p>` + sek(); },
+      return `<div class="dosya"><div class="sat">${DOSYA}<div><div class="a">${e_(p.a)}</div><div class="b">${g.bozuk ? '' : p.t + ', '}${kim}${g.onay ? '' : ', ilk kez gönderiyor'}${new Date(g.biter) - Date.now() < 1728e5 ? `, <b class="acil">${kalan(g)}</b>` : ''}</div></div>${g.bozuk || !g.onay ? '' : `<button class="nok" data-is="detay" data-d="${g.id}" aria-label="Beklet ya da sil: ${e_(p.a)}" ${dis}><svg width="20" height="6" viewBox="0 0 20 6" fill="#2a1a33" aria-hidden="true"><circle cx="3" cy="3" r="2.4"/><circle cx="10" cy="3" r="2.4"/><circle cx="17" cy="3" r="2.4"/></svg></button>`}</div>${dug}</div>`; }).join('');
+    const bosluk = `<p>Bekleyen dosya yok.</p>${bildirimOlur() && !S.bildirim ? '<button class="d t" data-is="bildirim">Dosya gelince haber ver</button>' : ''}${WIN ? '<p class="kucuk">Dosyalar masaüstüne kendiliğinden insin, istersen hemen yazdırılsın:</p><a class="d t" href="indir.html">Windows programını indir</a>' : ''}`;
+    return ust() + kart(l.length ? 'Sana dosya geldi' : 'Gelenler', (ic || bosluk) + uyari() + alt) + `<p class="alt">${l.length ? 'Almazsan burada bekler, alınca listeden kalkar.' : ''}</p>` + sek(); },
+  detay: () => { const g = bul(S.detay), p = parca(g.ad);
+    return ust() + kart('Beklesin mi?', `<div class="sat">${DOSYA}<div><div class="a">${e_(p.a)}</div><div class="b">${kalan(g)}</div></div></div><p class="kucuk">Dosya burada kilitli bekler. Silinmeden bir gün önce bildirim gelir${S.bildirim ? '' : ' (bildirimi açarsan)'}.</p>${uyari()}
+<div class="iki"><button class="d k" data-is="uzat" ${g.uzar && !S.mesgul ? '' : 'disabled'}>${g.uzar ? '7 gün daha beklet' : 'En çok 30 gün'}</button><button class="d" data-is="sil" ${S.mesgul ? 'disabled' : ''}>Sil</button></div>`, geri('gelen')); },
+  kestirme: () => ust(false) + kart('iPhone kestirmesi', S.kesAnahtar ? `<p>Bu senin kestirme anahtarın. Kestirmeyi eklerken sorulunca yapıştır. <b>Kimseyle paylaşma:</b> bilen, senin adınla dosya gönderebilir.</p><p class="kod" style="font-size:14px;overflow-wrap:anywhere">${S.kesAnahtar}</p><div class="iki"><button class="d k" data-is="kopyala">Kopyala</button><a class="d" href="kestirme.html">Rehberi aç</a></div>`
+    : `<p>Kestirmeyle WhatsApp’ta Paylaş’a basınca Uçur da çıkar.</p><p class="kucuk">Yeni anahtar alırsan eskisi çalışmaz.</p>${uyari()}<div class="iki"><button class="d k" data-is="kesAl" ${S.mesgul ? 'disabled' : ''}>Anahtar al</button><a class="d" href="kestirme.html">Rehberi aç</a></div>`, geri('cihazlar')),
   kisi: () => ust() + kart('Kime?', `<form id="kisiform" class="kart" style="padding:0;border-radius:0"><label>Kullanıcı adı<span class="gir"><input id="ad" autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false" maxlength="24" required value="${e_(S.form.kisi)}"></span></label>${uyari()}<button class="d k t" ${S.mesgul ? 'disabled' : ''}>${S.mesgul || 'Seç'}</button></form>
 ${S.kisiler.length ? '<button class="link" data-is="git" data-d="kisiler">Kişilerimi düzenle</button>' : ''}`, geri('gonder')),
   kisiler: () => { const [l, alt] = sayfala(S.kisiler, 5);
@@ -95,7 +103,7 @@ ${S.kisiler.length ? '<button class="link" data-is="git" data-d="kisiler">Kişil
 <div class="iki"><button class="d" data-is="cihazlar">Cihazlarım</button>${bildirimOlur() ? `<button class="d" data-is="bildirim">${S.bildirim ? 'Bildirimi kapat' : 'Bildirimi aç'}</button>` : S.kurIstem ? '<button class="d" data-is="kur">Ana ekrana ekle</button>' : `<button class="d" data-is="cik">Çıkış yap</button>`}</div>
 ${S.kurIstem && bildirimOlur() ? '<button class="d t" data-is="kur">Ana ekrana ekle</button>' : ''}${uyari()}${bildirimOlur() || S.kurIstem ? `<button class="link" data-is="cik">@${e_(S.ben.ad)} hesabından çık</button>` : ''}`, geri('gonder')); },
   cihazlar: () => { const o = S.yeni || S.ben, [l, alt] = sayfala(S.cihazlar || [], 4);
-    return ust(false) + kart('Cihazlarım', (S.cihazlar ? l.map((c) => `<div class="sat">${simge(c.tur === 'telefon' ? TEL : PC)}<div><div class="a">${e_(c.ad)}</div><div class="b">${c.id === o.cihaz ? 'Bu cihaz' : 'Son: ' + new Date(c.son).toLocaleDateString('tr', { day: 'numeric', month: 'long' })}</div></div>${c.id === o.cihaz ? '' : `<button class="d m" data-is="cihazSil" data-d="${c.id}">Çıkar</button>`}</div>`).join('')   : '<p>Yükleniyor…</p>') + alt + (S.yeni ? '' : '<button class="link" data-is="git" data-d="yeniKod">Yeni kurtarma kodu al</button>') + uyari(), S.yeni ? '' : geri('hesaplar')); },
+    return ust(false) + kart('Cihazlarım', (S.cihazlar ? l.map((c) => `<div class="sat">${simge(c.tur === 'telefon' ? TEL : PC)}<div><div class="a">${e_(c.ad)}</div><div class="b">${c.id === o.cihaz ? 'Bu cihaz' : 'Son: ' + new Date(c.son).toLocaleDateString('tr', { day: 'numeric', month: 'long' })}</div></div>${c.id === o.cihaz ? '' : `<button class="d m" data-is="cihazSil" data-d="${c.id}">Çıkar</button>`}</div>`).join('')   : '<p>Yükleniyor…</p>') + alt + (S.yeni ? '' : `${IOS ? '<button class="d t" data-is="kestirme">iPhone kestirmesi</button>' : ''}<button class="link" data-is="git" data-d="yeniKod">Yeni kurtarma kodu al</button>`) + uyari(), S.yeni ? '' : geri('hesaplar')); },
 };
 let sonEkran;
 function ciz() {
@@ -132,8 +140,9 @@ function tazele(hepsi = true) {
   })().finally(() => { tazeleniyor = null; if (tekrar) { tekrar = false; tazele(); } });
 }
 function gec(o, ekran) {
-  S.ben = o; S.kime = o.ad; S.kisiler = []; hafiza.yaz('secili', o.ad); hazir.clear();
+  S.ben = o; S.kime = o.ad; S.kisiler = []; S.pcVar = false; S.yap = ''; hafiza.yaz('secili', o.ad); hazir.clear();
   git(ekran || (!S.dosyalar.length && gelenler(o).length ? 'gelen' : 'gonder'));
+  api.ben(o).then((b) => { if (S.ben === o) { S.pcVar = b.cihazlar.some((c) => c.tur === 'bilgisayar' && c.id !== o.cihaz); if (S.ekran === 'gonder' && !S.mesgul) ciz(); } }).catch(() => {});
   // Bekleyen dosya varsa önce o görünür.
   tazele().then(() => { if (S.ben === o && S.ekran === 'gonder' && !ekran && !S.mesgul && !S.dosyalar.length && gelenler(o).length) git('gelen'); });
 }
@@ -173,15 +182,15 @@ async function cihazTamam() {
   gec(o, S.kurIstem && !hafiza.oku('kurgec') ? 'kur' : undefined);
 }
 async function ucur() {
-  const o = S.ben, kime = S.kime, l = [...S.dosyalar]; let n = 0; S.uyari = ''; S.mesgul = 'Hazırlanıyor…'; ciz();
+  const o = S.ben, kime = S.kime, yap = kime === o.ad && S.pcVar && S.yap || undefined, l = [...S.dosyalar]; let n = 0; S.uyari = ''; S.mesgul = 'Hazırlanıyor…'; ciz();
   const birak = (e) => e.preventDefault(); addEventListener('beforeunload', birak);
   try {
     for (const d of l) {
       const etiket = l.length > 1 ? `Uçuyor, ${n + 1} / ${l.length}` : 'Uçuyor…';
-      await api.gonder(o, kime, d, (p) => { if ($('cubuk')) { $('cubuk').style.width = ((n + p) / l.length * 100) + '%'; $('durum').textContent = S.mesgul = etiket; } });
+      await api.gonder(o, kime, d, (p) => { if ($('cubuk')) { $('cubuk').style.width = ((n + p) / l.length * 100) + '%'; $('durum').textContent = S.mesgul = etiket; } }, yap);
       n++; S.dosyalar = l.slice(n);
     }
-    S.mesgul = ''; S.kime = o.ad; ciz(); bildir(kime === o.ad ? 'Uçtu, diğer cihazlarına iniyor.' : `Uçtu: @${kime}`); tazele();
+    S.mesgul = ''; S.kime = o.ad; S.yap = ''; ciz(); bildir(yap ? 'Uçtu, bilgisayarında yazdırılacak.' : kime === o.ad ? 'Uçtu, diğer cihazlarına iniyor.' : `Uçtu: @${kime}`); tazele();
   } catch (e) { if (!await dustu(o, e)) { goster(e); if (n) bildir(`${n} dosya gitti, ${l.length - n} dosya kaldı.`); } }
   finally { removeEventListener('beforeunload', birak); }
 }
@@ -192,6 +201,11 @@ async function al(id, yol) {
   if (!d) { S.mesgul = id; ciz(); try { d = await api.indir(o, g); hazir.clear(); hazir.set(id, d); } catch (e) { if (!await dustu(o, e)) goster(e); return; } S.mesgul = ''; ciz(); }
   try {
     // iPhone'da ana ekran uygulaması doğrudan indirmez; paylaş penceresindeki "Dosyalar'a Kaydet" kullanılır.
+    if (yol === 'yazdir') {
+      const u = URL.createObjectURL(d), f = document.createElement('iframe'), pdf = d.name.toLowerCase().endsWith('.pdf'); $('yazici')?.remove(); f.id = 'yazici';
+      f.onload = () => { f.contentWindow.focus(); f.contentWindow.print(); }; if (pdf) f.src = u; else f.srcdoc = `<body style="margin:0"><img src="${u}" style="max-width:100%;max-height:100vh">`;
+      document.body.append(f); return bildir('Yazdırınca listeden kaldırabilirsin.', 'Kaldır', () => kaldir(o, g));
+    }
     if (yol === 'paylas' || (IOS && navigator.canShare?.({ files: [d] }))) await navigator.share({ files: [d] });
     else { const u = URL.createObjectURL(d), a = Object.assign(document.createElement('a'), { href: u, download: d.name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); }
   } catch (e) {
@@ -227,12 +241,15 @@ async function bildirimDegis() {
 
 const IS = {
   git: (d) => git(d, d === 'kisi' ? { form: { ...S.form, kisi: '' } } : {}), hesaplar: () => { git('hesaplar'); },
-  async kopyala() { try { await navigator.clipboard.writeText(S.kod); bildir('Kopyalandı.'); } catch { bildir('Kopyalanamadı, elle yaz.'); } },
+  async kopyala() { try { await navigator.clipboard.writeText(S.ekran === 'kestirme' ? S.kesAnahtar : S.kod); bildir('Kopyalandı.'); } catch { bildir('Kopyalanamadı, elle yaz.'); } },
   kodTamam() { S.kod = ''; if (S.yeni) girildi(); else git('hesaplar'); },
   mod: (d) => git('giris', { mod: d, form: { ad: $('ad').value, sifre: $('sifre').value } }),
   goster: (_, b) => { const i = $('sifre'), g = i.type === 'password'; i.type = g ? 'text' : 'password'; b.textContent = g ? 'Gizle' : 'Göster'; },
   tur: (d) => { S.tur = d; ciz(); }, cihazTamam, sec: () => sec.click(), kime: (d) => { S.kime = d; S.uyari = ''; ciz(); }, ucur,
-  sayfa: (d) => { S.sayfa += +d; ciz(); }, paylas: (d) => al(d, 'paylas'), kaydet: (d) => al(d, 'kaydet'), kaldir: (d) => kaldir(S.ben, bul(d)),
+  sayfa: (d) => { S.sayfa += +d; ciz(); }, paylas: (d) => al(d, 'paylas'), kaydet: (d) => al(d, 'kaydet'), yazdir: (d) => al(d, 'yazdir'), yap: (d) => { S.yap = d; ciz(); }, detay: (d) => git('detay', { detay: d }),
+  async uzat() { const o = S.ben, g = bul(S.detay); S.mesgul = 'uzat'; ciz(); try { g.biter = await api.uzat(o, g); g.uzar = new Date(g.an).getTime() + 29 * 864e5 > new Date(g.biter); git('gelen'); bildir(`Beklesin: ${kalan(g)}.`); } catch (e) { if (!await dustu(o, e)) goster(e); } },
+  sil: () => { const g = bul(S.detay); git('gelen'); kaldir(S.ben, g); bildir('Silindi.'); },
+  kestirme: () => git('kestirme', { kesAnahtar: '' }), async kesAl() { const o = S.ben; S.mesgul = 'al'; ciz(); try { git('kestirme', { kesAnahtar: await api.kestirmeAc(o) }); } catch (e) { if (!await dustu(o, e)) goster(e); } }, kaldir: (d) => kaldir(S.ben, bul(d)),
   async karar(d, b) {
     const o = S.ben, g = bul(d), k = b.dataset.k; if (!g) return;
     try {

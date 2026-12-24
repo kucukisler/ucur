@@ -84,8 +84,10 @@ export function sunucu({ url, anahtar, al = (...a) => fetch(...a), xhr = globalT
     bildirimAnahtari: () => iste('/functions/v1/bildir', { yontem: 'GET' }).then((j) => j.anahtar),
     ben: (o) => rpc(o, 'ben'), kisiler: (o) => rpc(o, 'kisilerim'),
     kisiKarar: (o, ad, karar) => rpc(o, 'kisi_karar', { p_ad: ad, p_karar: karar }),
+    uzat: (o, g) => rpc(o, 'gonderi_uzat', { p_gonderi: g.id, p_cihaz: o.cihaz }),
+    kestirmeAc: (o) => rpc(o, 'kestirme_ac', { p_cihaz: o.cihaz }),
     alici: (o, ad) => rpc(o, 'alici', { p_ad: ad, p_cihaz: o.cihaz }),
-    async gonder(o, kime, dosya, ilerle = () => {}) {
+    async gonder(o, kime, dosya, ilerle = () => {}, yap) {
       if (dosya.size + 65 > AZAMI) throw hata('buyuk');
       if (!dosya.size) throw hata('bos');
       const a = await this.alici(o, kime);
@@ -95,7 +97,7 @@ export function sunucu({ url, anahtar, al = (...a) => fetch(...a), xhr = globalT
       if (ad.length > 180) ad = ad.slice(0, 180 - uz.length) + uz;
       const veri = await kilitle(h, 'd', await dosya.arrayBuffer());
       if (veri.length > AZAMI) throw hata('buyuk');
-      const bilgi = b64(await kilitle(h, 'b', yaz.encode(JSON.stringify({ ad, tur: (dosya.type || '').slice(0, 120), boyut: dosya.size }))));
+      const bilgi = b64(await kilitle(h, 'b', yaz.encode(JSON.stringify({ ad, tur: (dosya.type || '').slice(0, 120), boyut: dosya.size, yap }))));
       const anahtarlar = await Promise.all(a.cihazlar.map(async (c) => ({ cihaz: c.id, anahtar: await sar(h, c.anahtar) })));
       const id = await rpc(o, 'gonderi_basla', { p_ad: kime, p_cihaz: o.cihaz, p_bilgi: bilgi, p_boyut: veri.length, p_anahtarlar: anahtarlar });
       await yukle(o, id, veri, ilerle);
@@ -106,7 +108,7 @@ export function sunucu({ url, anahtar, al = (...a) => fetch(...a), xhr = globalT
     async gelenler(o) {
       const l = await rpc(o, 'gelenler', { p_cihaz: o.cihaz });
       return Promise.all(l.map(async (g) => {
-        try { const h = await sarCoz(g.anahtar, o.gizli); return { ...g, h, ...JSON.parse(oku.decode(await ac(h, 'b', coz64(g.bilgi)))) }; } catch { return { ...g, ad: 'Açılamayan dosya', tur: '', bozuk: true }; }
+        try { const h = await sarCoz(g.anahtar, o.gizli); const { ad, tur, boyut, yap } = JSON.parse(oku.decode(await ac(h, 'b', coz64(g.bilgi)))); return { ...g, h, ad: String(ad), tur: String(tur || ''), boyut, yap }; } catch { return { ...g, ad: 'Açılamayan dosya', tur: '', bozuk: true }; }
       }));
     },
     async indir(o, g) {
