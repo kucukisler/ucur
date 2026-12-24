@@ -14,15 +14,20 @@ Deno.serve(async (q) => {
   if (q.method !== 'POST') return y('Uçur kestirme adresi.');
   if (Number(q.headers.get('content-length') ?? 0) > 20500000) return y('Kestirmeyle en çok 20 MB gider. Daha büyüğünü Uçur’un içinden gönder.');
   try {
-    const f = await q.formData(), an = String(f.get('anahtar') ?? '').trim(), kime = String(f.get('kime') ?? '').trim();
+    const f = [...(await q.formData()).entries()].map(([k, v]) => [k.trim().toLocaleLowerCase('tr'), v] as [string, FormDataEntryValue]);
+    const yazi = (k: string) => String(f.find(([a, v]) => a === k && typeof v === 'string')?.[1] ?? '').trim(), an = yazi('anahtar'), kime = yazi('kime');
     const p_oz = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(an)))].map((b) => b.toString(16).padStart(2, '0')).join('');
     const { ben, kisiler } = await cagir('kestirme_kim', { p_oz });
     if (!kime) {
       const pc = ben.cihazlar.some((c: { tur: string }) => c.tur === 'bilgisayar');
       return y([KENDIM, ...(pc ? [YAZDIR, IKISI] : []), ...kisiler.filter((k: { durum: string }) => k.durum === 'kabul').slice(0, 40).map((k: { ad: string }) => k.ad)].join('\n'));
     }
-    const d = f.get('dosya');
-    if (!(d instanceof File) || !d.size) return y('Bu bir dosya değil. Dosyanın üstünde Paylaş’a bas.');
+    // Alanın adı farklı yazılmış olsa da gelen dosya bulunur.
+    const d = f.map(([, v]) => v).find((v): v is File => v instanceof File && v.size > 0);
+    if (!d) {
+      const g = f.find(([a]) => a === 'dosya');
+      return y(!g ? 'Dosya alanı gelmedi. İkinci URL kutusunda dosya adlı alan yok.' : g[1] instanceof File || !g[1] ? 'Dosya boş geldi. Kestirmeyi oynat düğmesiyle değil, dosyanın Paylaş menüsünden çalıştır.' : 'Dosya yerine yazı geldi. İkinci URL kutusunda dosya alanını sil, türü Dosya olan yeni bir alan ekle.');
+    }
     if (d.size > 20000000) return y('Kestirmeyle en çok 20 MB gider. Daha büyüğünü Uçur’un içinden gönder.');
     const kendim = [KENDIM, YAZDIR, IKISI].includes(kime), p_ad = kendim ? ben.ad : kime.replace(/^@/, ''), yap = kime === YAZDIR ? 'yazdir' : kime === IKISI ? 'ikisi' : undefined;
     const a = await cagir('kestirme_alici', { p_oz, p_ad });
