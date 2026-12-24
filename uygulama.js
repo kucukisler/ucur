@@ -11,6 +11,7 @@ const api = sunucu({
 const hafiza = { oku: (k) => { try { return localStorage.getItem('ucur-' + k); } catch { return null; } }, yaz: (k, v) => { try { localStorage.setItem('ucur-' + k, v); } catch { /* gizli sekme */ } } };
 
 const HATA = {
+  davet_bitti: 'Bu davetin süresi dolmuş. Arkadaşından yeni bağlantı iste.', davet_kendin: 'Bu senin davet bağlantın. Arkadaşına gönder.',
   baglanti: 'İnternete bağlanılamadı. Bağlantını denetleyip yeniden dene.', cok_deneme: 'Çok fazla deneme oldu. Biraz sonra yeniden dene.',
   kod_yanlis: 'Kullanıcı adı ya da kurtarma kodu yanlış.', yanlis_sifre: 'Kullanıcı adı ya da şifre yanlış.', ad_alinmis: 'Bu ad alınmış, başka bir ad dene.', ad_gecersiz: 'Ad 3-20 karakter olsun; harf, rakam, nokta ve alt çizgi kullan.',
   sifre_kisa: 'Şifre en az 8 karakter olsun.', sifre_zayif: 'Bu şifre çok kolay, başka bir şifre dene.', kisi_yok: 'Bu adda biri yok. Yazımı denetle.',
@@ -36,7 +37,7 @@ const RENK = ['#ffcf3d', '#f7b7c9', '#b9e0c0', '#dcc8ee'];
 const yuz = (ad) => `<span class="yuz" style="background:${RENK[[...ad].reduce((n, c) => n + c.charCodeAt(0), 0) % 4]}">${e_(ad[0].toUpperCase())}</span>`;
 const simge = (s) => `<span class="yuz" style="background:#5b3a6e">${s}</span>`;
 
-const S = { ekran: 'yukleniyor', hesaplar: [], ben: null, dosyalar: [], kime: null, kisiler: [], gelen: {}, sayfa: 0, mod: 'gir', form: { ad: '', sifre: '' }, uyari: '', mesgul: '', yeni: null, tur: MOBIL ? 'telefon' : 'bilgisayar', cihazlar: null, kurIstem: null, bildirim: false, yap: '', pcVar: false, detay: null, kesAnahtar: '' };
+const S = { ekran: 'yukleniyor', hesaplar: [], ben: null, dosyalar: [], kime: null, kisiler: [], gelen: {}, sayfa: 0, mod: 'gir', form: { ad: '', sifre: '' }, uyari: '', mesgul: '', yeni: null, tur: MOBIL ? 'telefon' : 'bilgisayar', cihazlar: null, kurIstem: null, bildirim: false, yap: '', pcVar: false, davet: null, detay: null, kesAnahtar: '' };
 const gelenler = (o = S.ben) => S.gelen[o?.ad] || [];
 const git = (ekran, x = {}) => { Object.assign(S, { uyari: '', mesgul: '', sayfa: 0 }, x, { ekran }); ciz(); };
 
@@ -55,7 +56,12 @@ const paylasilir = (g) => { try { return !!navigator.canShare?.({ files: [new Fi
 
 const EKRAN = {
   yukleniyor: () => ust(false) + '<main></main>',
-  iosKur: () => ust(false) + kart('Önce ana ekrana ekle', `<p>iPhone’da bildirim gelmesi için Uçur ana ekranda durmalı.</p><div class="sat"><div><div class="a">1. Safari’de Paylaş’a bas</div><div class="b">Kare içinde yukarı ok</div></div></div><div class="sat"><div><div class="a">2. Ana Ekrana Ekle’yi seç</div><div class="b">Sonra Uçur’u oradan aç</div></div></div><button class="link" data-is="kurGec">Şimdilik tarayıcıda devam et</button>`),
+  davet: () => { const d = S.davet, ad = e_(d.ad);
+    return ust(false) + kart(`@${ad} seni Uçur’a çağırıyor`, S.ben ? `<p>Eklersen birbirinize sormadan dosya gönderebilirsiniz.</p>${uyari()}<button class="d k t" data-is="davetEkle" ${S.mesgul ? 'disabled' : ''}>${S.mesgul || `@${e_(S.ben.ad)} olarak ekle`}</button><button class="link" data-is="davetGec">Şimdi değil</button>`
+      : `<p>Uçur, dosyayı <b>kullanıcı adıyla</b> gönderir. Ücretsizdir, mağazadan bir şey indirmezsin.</p>
+<div class="sat"><div><div class="a">1. Kendine bir ad seç</div><div class="b">Telefon numarası ya da e-posta istemez</div></div></div><div class="sat"><div><div class="a">2. @${ad} listende hazır olur</div><div class="b">PDF, resim, Word gönderip alırsın</div></div></div><div class="sat"><div><div class="a">3. Bilgisayarına da atabilirsin</div><div class="b">Kablo ya da e-posta gerekmez</div></div></div>
+<div class="iki"><button class="d k" data-is="davetBasla" data-d="ac">Hesap aç</button><button class="d" data-is="davetBasla" data-d="gir">Hesabım var</button></div>`); },
+  iosKur: () => ust(false) + kart('Önce ana ekrana ekle', `<p>iPhone’da bildirim gelmesi için Uçur ana ekranda durmalı.</p><div class="sat"><div><div class="a">1. Safari’de Paylaş’a bas</div><div class="b">Kare içinde yukarı ok</div></div></div><div class="sat"><div><div class="a">2. Ana Ekrana Ekle’yi seç</div><div class="b">Uçur’u oradan aç${S.ben ? ', aynı ad ve şifreyle gir' : ''}</div></div></div><button class="link" data-is="kurGec">Şimdilik tarayıcıda devam et</button>`),
   giris: () => { const ac = S.mod === 'ac', kur = S.mod === 'kurtar', etiket = ac ? 'Hesap aç' : kur ? 'Şifreyi değiştir' : 'Giriş yap';
     return ust(false) + kart(kur ? 'Yeni şifre koy' : etiket, `<form id="giris" class="kart" style="padding:0;border-radius:0">
 <label>Kullanıcı adı<span class="gir"><input id="ad" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="24" required value="${e_(S.form.ad)}"></span></label>
@@ -95,6 +101,7 @@ ${S.mesgul ? `<div role="status"><p class="kucuk" id="durum" style="margin-botto
   kestirme: () => ust(false) + kart('iPhone kestirmesi', S.kesAnahtar ? `<p>Bu senin kestirme anahtarın. Kestirmeyi eklerken sorulunca yapıştır. <b>Kimseyle paylaşma:</b> bilen, senin adınla dosya gönderebilir.</p><p class="kod" style="font-size:14px;overflow-wrap:anywhere">${S.kesAnahtar}</p><div class="iki"><button class="d k" data-is="kopyala">Kopyala</button><a class="d" href="kestirme.html">Rehberi aç</a></div>`
     : `<p>Kestirmeyle WhatsApp’ta Paylaş’a basınca Uçur da çıkar.</p><p class="kucuk">Yeni anahtar alırsan eskisi çalışmaz.</p>${uyari()}<div class="iki"><button class="d k" data-is="kesAl" ${S.mesgul ? 'disabled' : ''}>Anahtar al</button><a class="d" href="kestirme.html">Rehberi aç</a></div>`, geri('cihazlar')),
   kisi: () => ust() + kart('Kime?', `<form id="kisiform" class="kart" style="padding:0;border-radius:0"><label>Kullanıcı adı<span class="gir"><input id="ad" autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false" maxlength="24" required value="${e_(S.form.kisi)}"></span></label>${uyari()}<button class="d k t" ${S.mesgul ? 'disabled' : ''}>${S.mesgul || 'Seç'}</button></form>
+<button class="d t" data-is="davetGonder" ${S.mesgul ? 'disabled' : ''}>Davet bağlantısı gönder</button><p class="kucuk">Uçur’u olmayana da gönderebilirsin. Dokunup girince birbirinize eklenirsiniz.</p>
 ${S.kisiler.length ? '<button class="link" data-is="git" data-d="kisiler">Kişilerimi düzenle</button>' : ''}`, geri('gonder')),
   kisiler: () => { const [l, alt] = sayfala(S.kisiler, 5);
     return ust() + kart('Kişilerim', (l.map((k) => `<div class="sat">${yuz(k.ad)}<div><div class="a">${e_(k.ad)}</div>${k.durum === 'engelli' ? '<div class="b">Engelli</div>' : ''}</div><button class="d m" data-is="kisiSil" data-d="${e_(k.ad)}">${k.durum === 'engelli' ? 'Engeli kaldır' : 'Çıkar'}</button></div>`).join('') || '<p>Kişi yok.</p>') + uyari() + alt, geri('kisi')); },
@@ -179,7 +186,25 @@ async function cihazTamam() {
   }
   S.hesaplar.push(o); S.yeni = null; S.mesgul = '';
   if (S.bildirim) abone().then((a) => api.bildirimYaz(o, a)).catch(() => {});
+  if (S.davet) return davetEkle();
   gec(o, S.kurIstem && !hafiza.oku('kurgec') ? 'kur' : undefined);
+}
+const davetSil = () => { S.davet = null; hafiza.yaz('davet', ''); };
+// Hesap yeni açıldıysa da, zaten varsa da davet edenle karşılıklı eklenir ve o kişi seçili gelir.
+async function davetEkle() {
+  const o = S.ben || S.hesaplar.at(-1), kod = S.davet.kod; S.ben = o; S.mesgul = 'Ekleniyor…'; if (S.ekran === 'davet') ciz();
+  try {
+    const ad = await api.davetKabul(o, kod); davetSil(); const kur = !kurulu && !hafiza.oku('kurgec') && (IOS ? 'iosKur' : S.kurIstem && 'kur');
+    gec(o, kur || 'gonder'); S.kime = ad; ciz(); bildir(`@${ad} listende. Dosya seç, uçur.`);
+  } catch (e) { if (e.kod !== 'baglanti') davetSil(); if (await dustu(o, e)) return; if (e.kod === 'baglanti' && S.ekran === 'davet') return goster(e); gec(o); bildir(mesaj(e)); }
+}
+async function davetGonder() {
+  const o = S.ben; S.mesgul = 'davet'; S.uyari = ''; ciz(); let url;
+  try { url = new URL('./?davet=' + await api.davetAc(o), location.href).href; } catch (e) { if (!await dustu(o, e)) goster(e); return; }
+  S.mesgul = ''; ciz(); const text = `Sana Uçur’dan dosya göndermek istiyorum. Bağlantıya dokun, kendine bir ad seç, birbirimize eklenelim. Ücretsiz, mağazadan bir şey indirmiyorsun. Uçur’daki adım: @${o.ad}`;
+  const kopya = async () => { try { await navigator.clipboard.writeText(text + '\n' + url); bildir('Davet kopyalandı. İstediğin yere yapıştır.'); } catch { bildir('Davet kopyalanamadı.'); } };
+  if (!navigator.share || !MOBIL) return kopya();
+  try { await navigator.share({ text, url }); } catch (e) { if (e.name === 'NotAllowedError') bildir('Davet hazır.', 'Gönder', () => navigator.share({ text, url }).catch(() => {})); else if (e.name !== 'AbortError') kopya(); }
 }
 async function ucur() {
   const o = S.ben, kime = S.kime, yap = kime === o.ad && S.pcVar && S.yap || undefined, l = [...S.dosyalar]; let n = 0; S.uyari = ''; S.mesgul = 'Hazırlanıyor…'; ciz();
@@ -240,6 +265,7 @@ async function bildirimDegis() {
 }
 
 const IS = {
+  davetEkle, davetGonder, davetBasla: (d) => git('giris', { mod: d }), davetGec: () => { davetSil(); gec(S.ben); },
   git: (d) => git(d, d === 'kisi' ? { form: { ...S.form, kisi: '' } } : {}), hesaplar: () => { git('hesaplar'); },
   async kopyala() { try { await navigator.clipboard.writeText(S.ekran === 'kestirme' ? S.kesAnahtar : S.kod); bildir('Kopyalandı.'); } catch { bildir('Kopyalanamadı, elle yaz.'); } },
   kodTamam() { S.kod = ''; if (S.yeni) girildi(); else git('hesaplar'); },
@@ -301,5 +327,12 @@ setInterval(() => { if (!document.hidden && !S.mesgul) tazele(); }, 20000);
   if (q.get('paylasim') === 'hata') bildir('Paylaşılan dosya alınamadı. Buradan seçebilirsin.');
   try { S.bildirim = bildirimOlur() && Notification.permission === 'granted' && !self.UCUR_AYAR && !!await (await navigator.serviceWorker.getRegistration())?.pushManager.getSubscription(); } catch { /* bildirim yok */ }
   const ad = q.get('gelen') || hafiza.oku('secili'), o = S.hesaplar.find((h) => h.ad === ad) || S.hesaplar[0];
+  const dk = q.get('davet') || hafiza.oku('davet');
+  if (dk && /^[0-9a-f]{20}$/.test(dk)) {
+    try {
+      const d = await api.davetBak(dk); if (d && !S.hesaplar.some((h) => h.ad === d)) { hafiza.yaz('davet', dk); S.davet = { kod: dk, ad: d }; if (o) { S.ben = o; S.kime = o.ad; } return git('davet'); }
+      hafiza.yaz('davet', ''); if (q.has('davet')) bildir(d ? HATA.davet_kendin : HATA.davet_bitti);
+    } catch (e) { if (q.has('davet')) { hafiza.yaz('davet', dk); bildir(mesaj(e)); } }
+  }
   if (o) gec(o, q.has('gelen') ? 'gelen' : undefined); else git(IOS && !kurulu && !hafiza.oku('kurgec') && !self.UCUR_AYAR ? 'iosKur' : 'giris', { mod: 'ac' });
 })();

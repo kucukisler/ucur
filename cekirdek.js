@@ -86,6 +86,7 @@ export function sunucu({ url, anahtar, al = (...a) => fetch(...a), xhr = globalT
     kisiKarar: (o, ad, karar) => rpc(o, 'kisi_karar', { p_ad: ad, p_karar: karar }),
     uzat: (o, g) => rpc(o, 'gonderi_uzat', { p_gonderi: g.id, p_cihaz: o.cihaz }),
     kestirmeAc: (o) => rpc(o, 'kestirme_ac', { p_cihaz: o.cihaz }),
+    davetAc: (o) => rpc(o, 'davet_ac'), davetBak: (kod) => iste('/rest/v1/rpc/davet_bak', { govde: { p_kod: kod } }), davetKabul: (o, kod) => rpc(o, 'davet_kabul', { p_kod: kod }),
     alici: (o, ad) => rpc(o, 'alici', { p_ad: ad, p_cihaz: o.cihaz }),
     async gonder(o, kime, dosya, ilerle = () => {}, yap) {
       if (dosya.size + 65 > AZAMI) throw hata('buyuk');
