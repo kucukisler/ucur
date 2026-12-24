@@ -1,7 +1,7 @@
 // Arka plan işçisi: Paylaş menüsünden gelen dosya, bildirimler, çevrimdışı açılış.
 importScripts('depo.js');
-const SURUM = 'ucur-5', KABUK = ['./', 'uygulama.js', 'stil.css', 'cekirdek.js', 'depo.js', 'lexend-a.woff2', 'lexend-b.woff2', 'simge-192.png', 'manifest.webmanifest'];
-self.addEventListener('install', (e) => e.waitUntil(caches.open(SURUM).then((c) => c.addAll(KABUK)).then(() => self.skipWaiting())));
+const SURUM = 'ucur-6', KABUK = ['./', 'uygulama.js', 'stil.css', 'cekirdek.js', 'depo.js', 'lexend-a.woff2', 'lexend-b.woff2', 'simge-192.png', 'manifest.webmanifest'];
+self.addEventListener('install', (e) => e.waitUntil(caches.open(SURUM).then((c) => c.addAll(KABUK.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((l) => Promise.all(l.filter((k) => k.startsWith('ucur-') && k !== SURUM).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', (e) => {
   const u = new URL(e.request.url), kok = new URL(self.registration.scope);
@@ -16,7 +16,7 @@ self.addEventListener('fetch', (e) => {
     })());
   } else if (e.request.method === 'GET') {
     // Önce ağ: yeni sürüm hemen gelsin. Ağ yoksa saklanan kabuk açılır.
-    e.respondWith(fetch(e.request).then((c) => {
+    e.respondWith((u.pathname.endsWith('.exe') ? fetch(e.request) : fetch(e.request.url, { cache: 'no-cache' })).then((c) => {
       if (c.ok && !u.search && !u.pathname.endsWith('.exe')) { const k = c.clone(); e.waitUntil(caches.open(SURUM).then((x) => x.put(e.request, k))); }
       return c;
     }).catch(async () => (await caches.match(e.request, { ignoreSearch: true })) || (e.request.mode === 'navigate' ? caches.match('./') : Response.error())));
