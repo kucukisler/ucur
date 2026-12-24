@@ -26,7 +26,9 @@ Deno.serve(async (q) => {
     const d = f.map(([, v]) => v).find((v): v is File => v instanceof File && v.size > 0);
     if (!d) {
       const g = f.find(([a]) => a === 'dosya');
-      return y(!g ? 'Dosya alanı gelmedi. İkinci URL kutusunda dosya adlı alan yok.' : g[1] instanceof File || !g[1] ? 'Dosya boş geldi. Kestirmeyi oynat düğmesiyle değil, dosyanın Paylaş menüsünden çalıştır.' : 'Dosya yerine yazı geldi. İkinci URL kutusunda dosya alanını sil, türü Dosya olan yeni bir alan ekle.');
+      // Dosya türünde alan varsa istek multipart gelir; dosya yoksa kestirme oynat düğmesiyle çalıştırılmıştır.
+      if (!g && (q.headers.get('content-type') ?? '').startsWith('multipart/')) return y('Kestirme hazır ✓ Şimdi bir dosyada Paylaş > Uçur ile dene.');
+      return y(!g ? 'Dosya alanı gelmedi. İkinci URL kutusunda dosya adlı alan yok.' : g[1] instanceof File || !g[1] ? 'Kestirme hazır ✓ Şimdi bir dosyada Paylaş > Uçur ile dene.' : 'Dosya yerine yazı geldi. İkinci URL kutusunda dosya alanını sil, türü Dosya olan yeni bir alan ekle.');
     }
     if (d.size > 20000000) return y('Kestirmeyle en çok 20 MB gider. Daha büyüğünü Uçur’un içinden gönder.');
     const kendim = [KENDIM, YAZDIR, IKISI].includes(kime), p_ad = kendim ? ben.ad : kime.replace(/^@/, ''), yap = kime === YAZDIR ? 'yazdir' : kime === IKISI ? 'ikisi' : undefined;
