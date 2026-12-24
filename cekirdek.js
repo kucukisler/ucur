@@ -68,6 +68,8 @@ export function sunucu({ url, anahtar, al = (...a) => fetch(...a), xhr = globalT
   };
   return {
     hesapAc: (ad, sifre) => iste('/functions/v1/kayit', { govde: { ad, sifre } }),
+    kurtar: (ad, kod, sifre) => iste('/functions/v1/kayit', { govde: { is: 'kurtar', ad, kod, sifre } }),
+    yeniKod: (ad, sifre) => iste('/functions/v1/kayit', { govde: { is: 'kod', ad, sifre } }),
     async gir(ad, sifre) {
       try { return yerles({ ad }, await iste('/auth/v1/token?grant_type=password', { govde: { email: ad + '@ucur.invalid', password: sifre } })); } catch (e) {
         throw e.kod === 'invalid_credentials' ? hata('yanlis_sifre') : e;

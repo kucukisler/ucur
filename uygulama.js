@@ -12,7 +12,7 @@ const hafiza = { oku: (k) => { try { return localStorage.getItem('ucur-' + k); }
 
 const HATA = {
   baglanti: 'İnternete bağlanılamadı. Bağlantını denetleyip yeniden dene.', cok_deneme: 'Çok fazla deneme oldu. Biraz sonra yeniden dene.',
-  yanlis_sifre: 'Kullanıcı adı ya da şifre yanlış.', ad_alinmis: 'Bu ad alınmış, başka bir ad dene.', ad_gecersiz: 'Ad 3-20 karakter olsun; harf, rakam, nokta ve alt çizgi kullan.',
+  kod_yanlis: 'Kullanıcı adı ya da kurtarma kodu yanlış.', yanlis_sifre: 'Kullanıcı adı ya da şifre yanlış.', ad_alinmis: 'Bu ad alınmış, başka bir ad dene.', ad_gecersiz: 'Ad 3-20 karakter olsun; harf, rakam, nokta ve alt çizgi kullan.',
   sifre_kisa: 'Şifre en az 8 karakter olsun.', sifre_zayif: 'Bu şifre çok kolay, başka bir şifre dene.', kisi_yok: 'Bu adda biri yok. Yazımı denetle.',
   baska_cihaz_yok: 'Hesabında başka cihaz yok. Önce bilgisayarında da Uçur’a gir.', cihaz_yok: 'Bu kişi henüz hiçbir cihazda oturum açmamış.', cihaz_siniri: 'Bu hesapta 10 cihaz var. Birini çıkar, sonra devam et.',
   gonderilemedi: 'Bu kişiye dosya gönderemiyorsun.', onay_bekliyor: 'Bu kişi seni henüz kabul etmedi. Etmeden daha fazla dosya gitmez.', cok_hizli: 'Saatte en çok 60 dosya gidebilir. Biraz bekle.',
@@ -54,13 +54,16 @@ const paylasilir = (g) => { try { return !!navigator.canShare?.({ files: [new Fi
 const EKRAN = {
   yukleniyor: () => ust(false) + '<main></main>',
   iosKur: () => ust(false) + kart('Önce ana ekrana ekle', `<p>iPhone’da bildirim gelmesi için Uçur ana ekranda durmalı.</p><div class="sat"><div><div class="a">1. Safari’de Paylaş’a bas</div><div class="b">Kare içinde yukarı ok</div></div></div><div class="sat"><div><div class="a">2. Ana Ekrana Ekle’yi seç</div><div class="b">Sonra Uçur’u oradan aç</div></div></div><button class="link" data-is="kurGec">Şimdilik tarayıcıda devam et</button>`),
-  giris: () => { const ac = S.mod === 'ac';
-    return ust(false) + kart(ac ? 'Hesap aç' : 'Giriş yap', `<form id="giris" class="kart" style="padding:0;border-radius:0">
+  giris: () => { const ac = S.mod === 'ac', kur = S.mod === 'kurtar', etiket = ac ? 'Hesap aç' : kur ? 'Şifreyi değiştir' : 'Giriş yap';
+    return ust(false) + kart(kur ? 'Yeni şifre koy' : etiket, `<form id="giris" class="kart" style="padding:0;border-radius:0">
 <label>Kullanıcı adı<span class="gir"><input id="ad" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="24" required value="${e_(S.form.ad)}"></span></label>
-<label>Şifre<span class="gir"><input id="sifre" name="password" type="password" autocomplete="${ac ? 'new-password' : 'current-password'}" required value="${e_(S.form.sifre)}"><button type="button" data-is="goster">Göster</button></span></label>
-${ac ? '<p class="kucuk">Dosyalar sana bu adla gelir. Şifren en az 8 karakter olsun ve <b>bir yere yaz: unutursan geri alınamaz.</b></p>' : ''}${uyari()}
-<button class="d k t" ${S.mesgul ? 'disabled' : ''}>${S.mesgul || (ac ? 'Hesap aç' : 'Giriş yap')}</button></form>
-<button class="link" data-is="mod">${ac ? 'Hesabım var, giriş yap' : 'Hesabım yok, hesap aç'}</button>`, S.hesaplar.length ? geri('hesaplar') : ''); },
+${kur ? `<label>Kurtarma kodu<span class="gir"><input id="kod" autocapitalize="characters" autocorrect="off" autocomplete="off" spellcheck="false" maxlength="24" placeholder="XXXX-XXXX-XXXX-XXXX" required value="${e_(S.form.kod)}"></span></label>` : ''}
+<label>${kur ? 'Yeni şifre' : 'Şifre'}<span class="gir"><input id="sifre" name="password" type="password" autocomplete="${ac || kur ? 'new-password' : 'current-password'}" required value="${e_(S.form.sifre)}"><button type="button" data-is="goster">Göster</button></span></label>
+${ac ? '<p class="kucuk">Dosyalar sana bu adla gelir. Şifren en az 8 karakter olsun.</p>' : ''}${uyari()}
+<button class="d k t" ${S.mesgul ? 'disabled' : ''}>${S.mesgul || etiket}</button></form>
+<div class="iki"><button class="link" data-is="mod" data-d="${ac || kur ? 'gir' : 'ac'}">${ac || kur ? 'Giriş yap' : 'Hesap aç'}</button><button class="link" data-is="mod" data-d="${kur ? 'ac' : 'kurtar'}">${kur ? 'Hesap aç' : 'Şifremi unuttum'}</button></div>`, S.hesaplar.length ? geri('hesaplar') : ''); },
+  kod: () => ust(false) + kart('Kurtarma kodun', `<p>Şifreni unutursan bununla yeni şifre koyarsın. <b>Bir yere yaz, bir daha gösterilmez.</b></p><p class="kod">${e_(S.kod)}</p><div class="iki"><button class="d" data-is="kopyala">Kopyala</button><button class="d k" data-is="kodTamam">Yazdım</button></div>`),
+  yeniKod: () => ust(false) + kart('Yeni kurtarma kodu', `<form id="kodform" class="kart" style="padding:0;border-radius:0"><p class="kucuk">Eski kod geçersiz olur.</p><input type="hidden" autocomplete="username" value="${e_(S.ben.ad)}"><label>@${e_(S.ben.ad)} şifresi<span class="gir"><input id="sifre" type="password" autocomplete="current-password" required><button type="button" data-is="goster">Göster</button></span></label>${uyari()}<button class="d k t" ${S.mesgul ? 'disabled' : ''}>${S.mesgul || 'Kod al'}</button></form>`, geri('cihazlar')),
   cihaz: () => ust(false) + kart('Bu cihaz hangisi?', `<div class="iki">${[['telefon', 'Telefon', TEL], ['bilgisayar', 'Bilgisayar', PC]].map(([k, a, s]) => `<button class="kisi" data-is="tur" data-d="${k}" aria-pressed="${S.tur === k}">${simge(s)}<span>${a}</span></button>`).join('')}</div>
 <p class="kucuk">${S.tur === 'telefon' ? 'Telefonda dosya saklanmaz; gelen dosyayı paylaşır ya da kaydedersin.' : 'Gelen dosyaları bu tarayıcıdan indirirsin.'}</p>${uyari()}<button class="d k t" data-is="cihazTamam" ${S.mesgul ? 'disabled' : ''}>${S.mesgul || 'Devam'}</button>`),
   kur: () => ust() + kart('Ana ekrana ekle', '<p>Eklersen Uçur, WhatsApp’taki ve diğer uygulamalardaki <b>Paylaş</b> menüsünde de çıkar.</p><div class="iki"><button class="d k" data-is="kur">Ekle</button><button class="d" data-is="kurGec">Şimdi değil</button></div>'),
@@ -92,7 +95,7 @@ ${S.kisiler.length ? '<button class="link" data-is="git" data-d="kisiler">Kişil
 <div class="iki"><button class="d" data-is="cihazlar">Cihazlarım</button>${bildirimOlur() ? `<button class="d" data-is="bildirim">${S.bildirim ? 'Bildirimi kapat' : 'Bildirimi aç'}</button>` : S.kurIstem ? '<button class="d" data-is="kur">Ana ekrana ekle</button>' : `<button class="d" data-is="cik">Çıkış yap</button>`}</div>
 ${S.kurIstem && bildirimOlur() ? '<button class="d t" data-is="kur">Ana ekrana ekle</button>' : ''}${uyari()}${bildirimOlur() || S.kurIstem ? `<button class="link" data-is="cik">@${e_(S.ben.ad)} hesabından çık</button>` : ''}`, geri('gonder')); },
   cihazlar: () => { const o = S.yeni || S.ben, [l, alt] = sayfala(S.cihazlar || [], 4);
-    return ust(false) + kart('Cihazlarım', (S.cihazlar ? l.map((c) => `<div class="sat">${simge(c.tur === 'telefon' ? TEL : PC)}<div><div class="a">${e_(c.ad)}</div><div class="b">${c.id === o.cihaz ? 'Bu cihaz' : 'Son: ' + new Date(c.son).toLocaleDateString('tr', { day: 'numeric', month: 'long' })}</div></div>${c.id === o.cihaz ? '' : `<button class="d m" data-is="cihazSil" data-d="${c.id}">Çıkar</button>`}</div>`).join('') : '<p>Yükleniyor…</p>') + uyari() + alt, S.yeni ? '' : geri('hesaplar')); },
+    return ust(false) + kart('Cihazlarım', (S.cihazlar ? l.map((c) => `<div class="sat">${simge(c.tur === 'telefon' ? TEL : PC)}<div><div class="a">${e_(c.ad)}</div><div class="b">${c.id === o.cihaz ? 'Bu cihaz' : 'Son: ' + new Date(c.son).toLocaleDateString('tr', { day: 'numeric', month: 'long' })}</div></div>${c.id === o.cihaz ? '' : `<button class="d m" data-is="cihazSil" data-d="${c.id}">Çıkar</button>`}</div>`).join('')   : '<p>Yükleniyor…</p>') + alt + (S.yeni ? '' : '<button class="link" data-is="git" data-d="yeniKod">Yeni kurtarma kodu al</button>') + uyari(), S.yeni ? '' : geri('hesaplar')); },
 };
 let sonEkran;
 function ciz() {
@@ -137,13 +140,19 @@ function gec(o, ekran) {
 
 const cihazAdi = () => S.tur === 'telefon' ? (/iPhone/.test(UA) ? 'iPhone' : IOS ? 'iPad' : ANDROID ? 'Android telefon' : 'Telefon') : /Windows/.test(UA) ? 'Windows tarayıcısı' : 'Bilgisayar tarayıcısı';
 async function giris() {
-  const ad = adDuzelt($('ad').value), sifre = $('sifre').value; S.form = { ad, sifre }; S.uyari = '';
+  const ad = adDuzelt($('ad').value), sifre = $('sifre').value; S.form = { ad, sifre, kod: $('kod')?.value }; S.uyari = '';
   if (S.mod === 'ac' && (ad.length < 3 || ad.length > 20 || !/^[a-z0-9]+([._][a-z0-9]+)*$/.test(ad))) return goster(hata('ad_gecersiz'));
-  if (S.mod === 'ac' && sifre.length < 8) return goster(hata('sifre_kisa'));
-  S.mesgul = S.mod === 'ac' ? 'Açılıyor…' : 'Giriliyor…'; ciz();
+  if (S.mod !== 'gir' && sifre.length < 8) return goster(hata('sifre_kisa'));
+  S.mesgul = S.mod === 'ac' ? 'Açılıyor…' : S.mod === 'kurtar' ? 'Değişiyor…' : 'Giriliyor…'; ciz();
   try {
-    if (S.mod === 'ac') { await api.hesapAc(ad, sifre); S.mod = 'gir'; }
-    const o = await api.gir(ad, sifre), eski = S.hesaplar.find((h) => h.ad === ad);
+    if (S.mod !== 'gir') { S.kod = (S.mod === 'ac' ? await api.hesapAc(ad, sifre) : await api.kurtar(ad, S.form.kod, sifre)).kod; S.mod = 'gir'; }
+    S.yeni = await api.gir(ad, sifre); if (S.kod) git('kod'); else await girildi();
+  } catch (e) { goster(e); }
+}
+async function girildi() {
+  const o = S.yeni, ad = o.ad; S.yeni = null;
+  try {
+    const eski = S.hesaplar.find((h) => h.ad === ad);
     S.form = { ad: '', sifre: '' };
     if (eski) {
       if ((await api.ben(o)).cihazlar.some((c) => c.id === eski.cihaz)) { Object.assign(eski, { erisim: o.erisim, yenile: o.yenile, biter: o.biter }); await depo.yaz('hesaplar', ad, eski); return gec(eski); }
@@ -218,7 +227,9 @@ async function bildirimDegis() {
 
 const IS = {
   git: (d) => git(d, d === 'kisi' ? { form: { ...S.form, kisi: '' } } : {}), hesaplar: () => { git('hesaplar'); },
-  mod: () => git('giris', { mod: S.mod === 'ac' ? 'gir' : 'ac', form: { ad: $('ad').value, sifre: $('sifre').value } }),
+  async kopyala() { try { await navigator.clipboard.writeText(S.kod); bildir('Kopyalandı.'); } catch { bildir('Kopyalanamadı, elle yaz.'); } },
+  kodTamam() { S.kod = ''; if (S.yeni) girildi(); else git('hesaplar'); },
+  mod: (d) => git('giris', { mod: d, form: { ad: $('ad').value, sifre: $('sifre').value } }),
   goster: (_, b) => { const i = $('sifre'), g = i.type === 'password'; i.type = g ? 'text' : 'password'; b.textContent = g ? 'Gizle' : 'Göster'; },
   tur: (d) => { S.tur = d; ciz(); }, cihazTamam, sec: () => sec.click(), kime: (d) => { S.kime = d; S.uyari = ''; ciz(); }, ucur,
   sayfa: (d) => { S.sayfa += +d; ciz(); }, paylas: (d) => al(d, 'paylas'), kaydet: (d) => al(d, 'kaydet'), kaldir: (d) => kaldir(S.ben, bul(d)),
@@ -246,6 +257,10 @@ const IS = {
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-is]'); if (b && !b.disabled) IS[b.dataset.is](b.dataset.d, b); });
 document.addEventListener('submit', async (e) => {
   e.preventDefault(); if (S.mesgul) return; if (e.target.id === 'giris') return giris();
+  if (e.target.id === 'kodform') {
+    const h = S.ben, sifre = $('sifre').value; S.mesgul = 'Alınıyor…'; S.uyari = ''; ciz();
+    try { const k = (await api.yeniKod(h.ad, sifre)).kod; git('kod', { kod: k, yeni: null }); } catch (x) { goster(x); } return;
+  }
   const o = S.ben, ad = adDuzelt($('ad').value); S.form.kisi = ad; if (!ad) return; S.mesgul = 'Bakılıyor…'; S.uyari = ''; ciz();
   try { const a = await api.alici(o, ad); if (ad !== o.ad && !a.cihazlar.length) throw hata('cihaz_yok'); git('gonder', { kime: ad }); } catch (x) { if (!await dustu(o, x)) goster(x); }
 });

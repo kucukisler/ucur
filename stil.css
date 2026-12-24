@@ -34,6 +34,7 @@ label{display:grid;gap:6px;font-size:14px;font-weight:500}
 .gir{display:flex;align-items:center;border:2px solid var(--cer);border-radius:12px;background:#fff;min-height:48px;padding:0 6px 0 14px}
 .gir:focus-within{border-color:var(--mor)}.gir input{flex:1;border:0;outline:0;background:none;min-height:44px;font-size:16px;padding:0}
 .gir button{border:0;background:none;min-height:44px;padding:0 8px;font-size:14px;font-weight:500;color:var(--sol)}
+.kod{background:var(--sat);border-radius:14px;padding:16px 8px;text-align:center;font-size:19px;font-weight:600;letter-spacing:.04em;user-select:all}
 .uyari{font-size:14px;color:#a32812;font-weight:500}
 .cubuk{height:10px;border-radius:6px;background:var(--ince);overflow:hidden}.cubuk i{display:block;height:100%;width:0;background:var(--kir);border-radius:6px;transition:width .25s}
 .sek{display:grid;grid-template-columns:1fr 1fr;background:var(--mor);border-radius:14px;padding:4px;margin:0 20px 18px;color:#fff}
