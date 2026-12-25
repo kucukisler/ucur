@@ -19,7 +19,7 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("Uçur")]
 [assembly: AssemblyProduct("Uçur")]
-[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyVersion("1.2.0.0")]
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8")]
 
 namespace Ucur {
@@ -231,7 +231,7 @@ public class Pencere : Form {
   async Task<bool> Bas(string yol, bool soyle, Tercih t) { try { var y = ayar.yazici; sonYazdirma = await Task.Run(() => Yazici.Yazdir(yol, y, t)); if (soyle) { durum = sonYazdirma == "" ? "Yazıcıya gitti." : sonYazdirma; Yerlestir(); } return true; } catch (Exception e) { var m = e is Hata ? Mesaj(e) : H["yazdirilamadi"]; if (soyle) { durum = m; Yerlestir(); } else sonYazdirma = m; return false; } }
   string sonYazdirma = "";
   static readonly System.Net.Http.HttpClient Web = new System.Net.Http.HttpClient { Timeout = TimeSpan.FromSeconds(20) };
-  const int Surum = 2; bool yeniSurum;
+  const int Surum = 3; bool yeniSurum;
   // Yalnızca haber verir; yeni programı kişi kendisi indirir.
   async void SurumBak() {
     while (!cik) {
@@ -272,11 +272,26 @@ static class Program {
   [DllImport("user32.dll")] static extern bool SetProcessDPIAware();
   [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)] static extern IntPtr LoadLibraryW(string y);
   static void PdfKur() { try { var y = Path.Combine(Ayar.Klasor, "pdfium-1", "pdfium.dll"); using (var z = new GZipStream(new MemoryStream(Gor.Kaynak("pdfium.gz")), CompressionMode.Decompress)) using (var m = new MemoryStream()) { z.CopyTo(m); if (!File.Exists(y) || new FileInfo(y).Length != m.Length) { Directory.CreateDirectory(Path.GetDirectoryName(y)); File.WriteAllBytes(y, m.ToArray()); } } LoadLibraryW(y); } catch (Exception e) { Trace.WriteLine(e); } }
+  // Açılışta bir şey ters giderse sessizce kapanmaz: nedeni ekrana ve hata.txt dosyasına yazar.
   [STAThread] static void Main(string[] a) {
-    bool ilk; using (var ac = new EventWaitHandle(false, EventResetMode.AutoReset, "Local\\UcurAc", out ilk)) {
-      if (!ilk) { ac.Set(); return; }
+    AppDomain.CurrentDomain.UnhandledException += (s, e) => Soyle(e.ExceptionObject);
+    try { Baslat(a); } catch (Exception e) { Soyle(e); }
+  }
+  static bool soylendi;
+  static void Soyle(object e) {
+    if (soylendi) return; soylendi = true; string net = "?"; try { using (var k = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\Full")) net = k.GetValue("Version") + " / " + k.GetValue("Release"); } catch (Exception) { }
+    var m = "Uçur 1.2\nWindows: " + Environment.OSVersion.Version + (Environment.Is64BitOperatingSystem ? " 64 bit" : " 32 bit") + "\n.NET: " + net + "\n\n" + e; if (m.Length > 1500) m = m.Substring(0, 1500);
+    try { Directory.CreateDirectory(Ayar.Klasor); File.WriteAllText(Path.Combine(Ayar.Klasor, "hata.txt"), m); } catch (Exception) { }
+    MessageBox.Show("Uçur açılamadı. Bu pencerenin görüntüsünü alıp gönder.\n\n" + m, "Uçur", MessageBoxButtons.OK, MessageBoxIcon.Error);
+  }
+  [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+  static void Baslat(string[] a) {
+    // Eski .NET sürümlerinde güvenli bağlantı kendiliğinden açılmıyor.
+    if ((int)System.Net.ServicePointManager.SecurityProtocol != 0) System.Net.ServicePointManager.SecurityProtocol |= System.Net.SecurityProtocolType.Tls12;
+    bool ilk, bos; using (var ac = new EventWaitHandle(false, EventResetMode.AutoReset, "Local\\UcurAc", out ilk)) using (var tamam = new EventWaitHandle(false, EventResetMode.AutoReset, "Local\\UcurAcildi", out bos)) {
+      if (!ilk) { ac.Set(); if (!tamam.WaitOne(5000)) MessageBox.Show("Uçur zaten açık ama yanıt vermiyor.\n\nCtrl + Shift + Esc ile Görev Yöneticisi’ni aç, Uçur’u bul, Görevi sonlandır de. Sonra yeniden çift tıkla.", "Uçur"); return; }
       try { SetProcessDPIAware(); } catch (Exception) { } Application.EnableVisualStyles(); Application.SetCompatibleTextRenderingDefault(false); Gor.Kur(); PdfKur(); Pencere.BaslangicTazele();
-      var p = new Pencere(a.Contains("--arka")); var b = ThreadPool.RegisterWaitForSingleObject(ac, (s, t) => p.BeginInvoke((Action)p.Goster), null, -1, false);
+      var p = new Pencere(a.Contains("--arka")); var b = ThreadPool.RegisterWaitForSingleObject(ac, (s, t) => { try { p.BeginInvoke((Action)(() => { p.Goster(); tamam.Set(); })); } catch (InvalidOperationException) { } }, null, -1, false);
       Application.Run(p); b.Unregister(null);
     }
   }
