@@ -26,23 +26,17 @@ namespace Ucur {
 public static class Gor {
   public static readonly Color Sari = C(0xffcf3d), Mor = C(0x2a1a33), Kir = C(0xd63a22), Sat = C(0xf3ecf6), Cer = C(0xcdbdd6), Ince = C(0xe4d9ea), Sol = C(0x5f5368), Koyu = C(0x5b3a6e), Acik = C(0xfff1ee), Uyari = C(0xa32812);
   static readonly Color[] Yuzler = { Sari, C(0xf7b7c9), C(0xb9e0c0), C(0xdcc8ee) };
-  public static float O = 1; static readonly PrivateFontCollection Yazilar = new PrivateFontCollection(); static readonly Dictionary<string, Font> F = new Dictionary<string, Font>(); static readonly List<IntPtr> Tut = new List<IntPtr>();
+  public static float O = 1; static readonly Dictionary<string, Font> F = new Dictionary<string, Font>();
   static Color C(int r) { return Color.FromArgb(255, Color.FromArgb(r)); }
   public static int P(double x) { return (int)Math.Round(x * O); }
   public static Color Yuz(string ad) { return Yuzler[ad.Sum(c => (int)c) % 4]; }
   public static byte[] Kaynak(string ad) { using (var s = Assembly.GetExecutingAssembly().GetManifestResourceStream(ad)) using (var m = new MemoryStream()) { s.CopyTo(m); return m.ToArray(); } }
   public static void Kur() {
     using (var g = Graphics.FromHwnd(IntPtr.Zero)) O = Math.Max(1, g.DpiX / 96f);
-    foreach (var a in new[] { "Duz.ttf", "Kalin.ttf" }) { var b = Kaynak(a); var p = Marshal.AllocCoTaskMem(b.Length); Marshal.Copy(b, 0, p, b.Length); Yazilar.AddMemoryFont(p, b.Length); Tut.Add(p); }
-    saglam = Dene("a") != Dene("Ş") && Dene("ı") != Dene("ğ"); F.Clear();
   }
-  static bool saglam = true;
-  // Gömülü yazı tipi bu bilgisayarda düzgün çizilmiyorsa Windows'un kendi yazı tipi kullanılır.
-  static string Dene(string s) { try { using (var b = new Bitmap(24, 24)) { using (var g = Graphics.FromImage(b)) { g.Clear(Color.White); g.DrawString(s, Yazi(16), Brushes.Black, 0, 0); } var t = new StringBuilder(); for (int i = 0; i < 576; i++) t.Append(b.GetPixel(i % 24, i / 24).R < 128 ? '1' : '0'); return t.ToString(); } } catch (Exception) { return ""; } }
   public static Font Yazi(double px, bool kalin = false) {
     var k = px + "|" + kalin; Font f; if (F.TryGetValue(k, out f)) return f;
-    var a = !saglam ? null : Yazilar.Families.FirstOrDefault(x => x.Name == (kalin ? "Ucur Kalin" : "Ucur Duz"));
-    return F[k] = a != null ? new Font(a, (float)(px * O), FontStyle.Regular, GraphicsUnit.Pixel) : new Font("Segoe UI", (float)(px * O), kalin ? FontStyle.Bold : FontStyle.Regular, GraphicsUnit.Pixel);
+    return F[k] = new Font(kalin ? "Segoe UI Semibold" : "Segoe UI", (float)(px * O), FontStyle.Regular, GraphicsUnit.Pixel);
   }
   public static GraphicsPath Yuvarlak(RectangleF r, float c) { var p = new GraphicsPath(); c *= 2; p.AddArc(r.X, r.Y, c, c, 180, 90); p.AddArc(r.Right - c, r.Y, c, c, 270, 90); p.AddArc(r.Right - c, r.Bottom - c, c, c, 0, 90); p.AddArc(r.X, r.Bottom - c, c, c, 90, 90); p.CloseFigure(); return p; }
   public static void Kutu(Graphics g, RectangleF r, double c, Color ic, Color? cer = null, bool kesik = false) {
