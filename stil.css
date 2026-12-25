@@ -37,7 +37,8 @@ label{display:grid;gap:6px;font-size:14px;font-weight:500}
 .gir:focus-within{border-color:var(--mor)}.gir input{flex:1;border:0;outline:0;background:none;min-height:44px;font-size:16px;padding:0}
 .gir button{border:0;background:none;min-height:44px;padding:0 8px;font-size:14px;font-weight:500;color:var(--sol)}
 .alti{min-height:182px;align-content:start}.gidis{min-height:44px;align-content:center;display:grid}
-.uc[aria-hidden]{visibility:hidden}
+.uc.iki2{grid-template-columns:1fr 1fr}.tercih{border:0;background:none;min-height:44px;margin:-10px 0;font-size:14px;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:0 4px;text-align:left}.tercih u{text-underline-offset:3px;flex:none;font-weight:500}.adet{display:flex;align-items:center;justify-content:space-between;background:var(--sat);border-radius:12px;padding:4px}.adet button{width:56px;height:44px;border:0;border-radius:9px;background:#fff;font-size:22px;font-weight:600}.grup{display:grid;gap:6px;font-size:14px;font-weight:500}
+.uc[aria-hidden],.tercih[aria-hidden]{visibility:hidden}
 .uc{display:grid;grid-template-columns:repeat(3,1fr);background:var(--sat);border-radius:12px;padding:4px}
 .uc button{min-height:40px;border:0;border-radius:9px;background:none;font-size:14px;font-weight:500}.uc [aria-pressed=true]{background:#fff;font-weight:600;box-shadow:0 0 0 2px var(--kir)}
 a.d{display:grid;place-items:center;color:inherit;text-decoration:none}.nok{border:0;background:none;width:44px;height:44px;margin:-4px -8px -4px 0;display:grid;place-items:center;border-radius:10px;flex:none}
@@ -54,5 +55,5 @@ a.d{display:grid;place-items:center;color:inherit;text-decoration:none}.nok{bord
 .sayfa{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px}
 #bild{position:fixed;left:20px;right:20px;bottom:calc(92px + env(safe-area-inset-bottom));max-width:390px;margin:0 auto;background:var(--mor);color:#fff;border-radius:14px;padding:6px 8px 6px 16px;min-height:52px;display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px}
 #bild button{border:0;background:none;color:var(--sari);font-weight:600;min-height:44px;padding:0 10px;flex:none}
-@media (max-height:640px){.alti{gap:8px}.ust{padding-top:8px;min-height:52px}.kart{padding:16px;gap:12px}.alt{display:none}.sek{margin-bottom:10px}}
+@media (max-height:640px){.kart{gap:8px!important}.tercih{font-size:12.5px;min-height:36px}.alti{gap:8px}.ust{padding-top:8px;min-height:52px}.kart{padding:16px;gap:12px}.alt{display:none}.sek{margin-bottom:10px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}

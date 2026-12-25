@@ -19,7 +19,7 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("Uçur")]
 [assembly: AssemblyProduct("Uçur")]
-[assembly: AssemblyVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.1.0.0")]
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8")]
 
 namespace Ucur {
@@ -119,11 +119,11 @@ public static class Dosyalar {
   public static void Isaretle(string yol) { try { using (var h = CreateFileW(yol + ":Zone.Identifier", 0x40000000, 0, IntPtr.Zero, 2, 0x80, IntPtr.Zero)) if (!h.IsInvalid) using (var f = new FileStream(h, FileAccess.Write)) { var b = Encoding.ASCII.GetBytes("[ZoneTransfer]\r\nZoneId=3\r\n"); f.Write(b, 0, b.Length); } } catch (Exception) { } }
 }
 
-public class Satir { public string Ad, Alt, Yol; public Gelen Bekleyen; }
+public class Satir { public Tercih Ayar; public string Ad, Alt, Yol; public Gelen Bekleyen; }
 
 public class Pencere : Form {
   static readonly Dictionary<string, string> H = new Dictionary<string, string> { { "baglanti", "İnternete bağlanılamadı." }, { "yanlis_sifre", "Kullanıcı adı ya da şifre yanlış." }, { "cok_deneme", "Çok fazla deneme oldu, biraz bekle." }, { "cihaz_siniri", "Bu hesapta 10 cihaz var. Telefondan birini çıkar." }, { "giris_gerekli", "Oturumun kapanmış, yeniden gir." }, { "kisi_yok", "Bu adda biri yok." }, { "cihaz_yok", "Bu kişi henüz hiçbir cihazda oturum açmamış." }, { "baska_cihaz_yok", "Önce telefonunda da Uçur’a gir." }, { "buyuk", "Dosya 50 MB’tan büyük." }, { "bos", "Dosya boş." }, { "gonderilemedi", "Bu kişiye dosya gönderemiyorsun." }, { "onay_bekliyor", "Bu kişi seni henüz kabul etmedi." }, { "cok_hizli", "Saatte en çok 60 dosya gidebilir." }, { "alan_dolu", "Uçur şu an dolu, sonra dene." }, { "alan_dolu_kisi", "Alınmayı bekleyen dosyaların çok yer tutuyor." },
-    { "yazici_yok", "Yazıcı bulunamadı." }, { "yazici_sanal", "Seçili yazıcı kâğıda basmıyor." }, { "tur_yazdirilmaz", "Bu tür dosya yazdırılamıyor." }, { "program_yok", "Bu dosyayı yazdıracak program yok." }, { "yazdirilamadi", "Yazdırılamadı." }, { "bozuk", "Dosya açılamadı." } };
+    { "yazici_yok", "Yazıcı bulunamadı." }, { "yazici_sanal", "Seçili yazıcı kâğıda basmıyor." }, { "tur_yazdirilmaz", "Bu tür dosya yazdırılamıyor." }, { "program_yok", "Bu dosyayı yazdıracak program yok." }, { "ofis_takildi", "Office yanıt vermedi. Dosyayı açıp bak." }, { "yazdirilamadi", "Yazdırılamadı." }, { "bozuk", "Dosya açılamadı." } };
   static string Mesaj(Exception e) { var k = e as Hata; string s; return k != null && H.TryGetValue(k.Kod, out s) ? s : e is UnauthorizedAccessException ? "Dosyaya erişilemedi." : "Bir sorun çıktı, yeniden dene."; }
   public static Func<Sunucu> SunucuUret = () => new Sunucu();
   readonly Sunucu api = SunucuUret(); readonly Ayar ayar = Ayar.Oku(); readonly NotifyIcon tepsi = new NotifyIcon(); readonly System.Windows.Forms.Timer zaman = new System.Windows.Forms.Timer { Interval = 20000 };
@@ -137,7 +137,7 @@ public class Pencere : Form {
     tepsi.Icon = Gor.Simge(16); tepsi.Text = "Uçur"; tepsi.Visible = true; tepsi.MouseClick += (s, e) => { if (e.Button == MouseButtons.Left) Goster(); }; tepsi.BalloonTipClicked += (s, e) => { if (balonYol != null && File.Exists(balonYol)) KlasordeGoster(balonYol); else Goster(); };
     tepsi.ContextMenuStrip = new ContextMenuStrip(); tepsi.ContextMenuStrip.Items.Add("Uçur’u aç", null, (s, e) => Goster()); tepsi.ContextMenuStrip.Items.Add("Klasörü aç", null, (s, e) => KlasorAc()); tepsi.ContextMenuStrip.Items.Add("Kapat (dosya inmez)", null, (s, e) => { cik = true; Close(); });
     ben = ayar.hesaplar.FirstOrDefault(h => h.ad == ayar.secili) ?? ayar.hesaplar.FirstOrDefault(); if (ben != null) kime = ben.ad;
-    zaman.Tick += (s, e) => Tazele(); Yerlestir(); var elde = Handle; zaman.Start(); Tazele();
+    zaman.Tick += (s, e) => Tazele(); Yerlestir(); var elde = Handle; zaman.Start(); Tazele(); SurumBak();
     ThreadPool.QueueUserWorkItem(_ => Temizle());
   }
   // Yalnızca yazdırılan dosyanın geçici kopyası, basıldıktan sonra durmaz.
@@ -196,7 +196,7 @@ public class Pencere : Form {
     });
     for (int i = 0; i < sr.Count; i++) {
       var r = sr[i]; double y = 58 + i * 74 + 10; if (r.Bekleyen != null) { Koy(sag, new Dugme("Kabul et", Tarz.Kirmizi, async (s, e) => await Karar(r.Bekleyen, "kabul")) { Boy = 14, Zemin = Gor.Sat }, 202, y, 84, 44); Koy(sag, new Dugme("Reddet", Tarz.Beyaz, async (s, e) => await Karar(r.Bekleyen, "red")) { Boy = 14, Zemin = Gor.Sat }, 292, y, 76, 44); }
-      else { Koy(sag, new Dugme("Yazdır", Tarz.Beyaz, async (s, e) => { ((Control)s).Enabled = false; await Bas(r.Yol, true); ((Control)s).Enabled = true; }) { Boy = 14, Zemin = Gor.Sat }, 250, y, 66, 44); Koy(sag, new Dugme("Aç", Tarz.Beyaz, (s, e) => { if (File.Exists(r.Yol)) Ac(r.Yol); else { durum = "Dosya klasörden kaldırılmış."; Yerlestir(); } }) { Boy = 14, Zemin = Gor.Sat }, 321, y, 48, 44); }
+      else { Koy(sag, new Dugme("Yazdır", Tarz.Beyaz, async (s, e) => { ((Control)s).Enabled = false; await Bas(r.Yol, true, r.Ayar); ((Control)s).Enabled = true; }) { Boy = 14, Zemin = Gor.Sat }, 250, y, 66, 44); Koy(sag, new Dugme("Aç", Tarz.Beyaz, (s, e) => { if (File.Exists(r.Yol)) Ac(r.Yol); else { durum = "Dosya klasörden kaldırılmış."; Yerlestir(); } }) { Boy = 14, Zemin = Gor.Sat }, 321, y, 48, 44); }
     }
     Koy(sag, new Dugme("Klasörü aç", Tarz.Beyaz, (s, e) => KlasorAc()), 262, 354, 115, 44);
   }
@@ -205,7 +205,7 @@ public class Pencere : Form {
     if (son.TryGetValue(ben.ad, out s)) l.AddRange(s); return l.Take(3).ToList();
   }
   ContextMenuStrip Menu_() {
-    var m = new ContextMenuStrip(); foreach (var h in ayar.hesaplar) { var k = h; m.Items.Add(new ToolStripMenuItem("@" + k.ad, null, (s, e) => Sec(k)) { Checked = k == ben, Enabled = !mesgul }); }
+    var m = new ContextMenuStrip(); if (yeniSurum) m.Items.Add("Yeni sürümü indir", null, (s, e) => Ac("https://kucukisler.github.io/ucur/indir.html")); foreach (var h in ayar.hesaplar) { var k = h; m.Items.Add(new ToolStripMenuItem("@" + k.ad, null, (s, e) => Sec(k)) { Checked = k == ben, Enabled = !mesgul }); }
     m.Items.Add("Başka hesap ekle", null, (s, e) => { girise = true; durum = ""; Yerlestir(); }); m.Items.Add(new ToolStripSeparator());
     var y = new ToolStripMenuItem("Yazıcı"); var sec = Yazici.Secili(ayar.yazici); y.DropDownItems.Add(new ToolStripMenuItem("Windows’un varsayılanı", null, (s, e) => { ayar.yazici = null; ayar.Yaz(); }) { Checked = ayar.yazici == null }); foreach (var a in Yazici.Liste()) { var b = a; y.DropDownItems.Add(new ToolStripMenuItem(b, null, (s, e) => { ayar.yazici = b; ayar.Yaz(); }) { Checked = ayar.yazici == b }); } m.Items.Add(y);
     m.Items.Add(new ToolStripMenuItem("Windows açılınca başlasın", null, (s, e) => Baslangic(!Basliyor())) { Checked = Basliyor() }); m.Items.Add(new ToolStripSeparator());
@@ -234,8 +234,17 @@ public class Pencere : Form {
     mesgul = false; Yerlestir(); Tazele();
   }
   async Task Karar(Gelen g, string k) { var h = ben; try { await api.Karar(h, g.kimden, k); bekleyen[h.ad].RemoveAll(x => x.kimden == g.kimden); durum = ""; } catch (Exception e) { durum = Mesaj(e); } Yerlestir(); Tazele(); }
-  async Task<bool> Bas(string yol, bool soyle) { try { var y = ayar.yazici; await Task.Run(() => Yazici.Yazdir(yol, y)); if (soyle) { durum = "Yazıcıya gitti."; Yerlestir(); } return true; } catch (Exception e) { var m = e is Hata ? Mesaj(e) : H["yazdirilamadi"]; if (soyle) { durum = m; Yerlestir(); } else sonYazdirma = m; return false; } }
-  string sonYazdirma;
+  async Task<bool> Bas(string yol, bool soyle, Tercih t) { try { var y = ayar.yazici; sonYazdirma = await Task.Run(() => Yazici.Yazdir(yol, y, t)); if (soyle) { durum = sonYazdirma == "" ? "Yazıcıya gitti." : sonYazdirma; Yerlestir(); } return true; } catch (Exception e) { var m = e is Hata ? Mesaj(e) : H["yazdirilamadi"]; if (soyle) { durum = m; Yerlestir(); } else sonYazdirma = m; return false; } }
+  string sonYazdirma = "";
+  static readonly System.Net.Http.HttpClient Web = new System.Net.Http.HttpClient { Timeout = TimeSpan.FromSeconds(20) };
+  const int Surum = 2; bool yeniSurum;
+  // Yalnızca haber verir; yeni programı kişi kendisi indirir.
+  async void SurumBak() {
+    while (!cik) {
+      try { int s; if (int.TryParse((await Web.GetStringAsync("https://kucukisler.github.io/ucur/surum.txt")).Trim(), out s) && s > Surum && !yeniSurum) { yeniSurum = true; Balon("Uçur’un yeni sürümü var", "Sağ üstte adına basıp indirebilirsin.", null); } } catch (Exception) { /* sonra yeniden bakılır */ }
+      await Task.Delay(TimeSpan.FromHours(12));
+    }
+  }
 
   async void Tazele() {
     if (tazeleniyor) return; tazeleniyor = true;
@@ -259,9 +268,9 @@ public class Pencere : Form {
     var veri = await api.Indir(h, g); bool yaz = g.kendim && (g.yap == "yazdir" || g.yap == "ikisi"), tut = !(yaz && g.yap == "yazdir"); var ad = Dosyalar.Temiz(g.ad); string yol;
     try { yol = Dosyalar.BosYol(tut ? Ayar.Uc : Path.Combine(Ayar.Klasor, "yazdir"), ad); File.WriteAllBytes(yol, veri); if (!g.kendim) Dosyalar.Isaretle(yol); } catch (IOException) { throw new Hata("disk"); } catch (UnauthorizedAccessException) { throw new Hata("disk"); }
     biten.Add(g.id); await api.Alindi(h, g); var kim = g.kendim ? (g.cihaz == null ? "Kendinden" : g.cihaz) : "@" + g.kimden; string ek = "";
-    if (yaz) { if (await Bas(yol, false)) { ek = ", yazdırıldı"; if (!tut) { if (Yazici.Dogrudan(yol)) try { File.Delete(yol); } catch (IOException) { } Temizle(); } } else { ek = ", yazdırılamadı"; if (!tut) { var y = Dosyalar.BosYol(Ayar.Uc, ad); File.Move(yol, y); yol = y; tut = true; } } }
-    if (tut) { List<Satir> s; if (!son.TryGetValue(h.ad, out s)) son[h.ad] = s = new List<Satir>(); s.Insert(0, new Satir { Ad = Path.GetFileName(yol), Alt = kim + ", " + DateTime.Now.ToString("HH.mm") + ek, Yol = yol }); if (s.Count > 3) s.RemoveAt(3); }
-    Balon(ek == ", yazdırıldı" ? "Yazıcıya gitti" : ek != "" ? "Yazdırılamadı, klasöre kaydedildi" : "Dosya indi", Path.GetFileName(yol) + (ek == ", yazdırılamadı" ? "\n" + sonYazdirma : ""), tut ? yol : null); if (h == ben && !mesgul && !girise) Yerlestir();
+    if (yaz) { if (await Bas(yol, false, g.ayar)) { ek = ", yazdırıldı"; if (!tut) { if (Yazici.Dogrudan(yol)) try { File.Delete(yol); } catch (IOException) { } Temizle(); } } else { ek = ", yazdırılamadı"; if (!tut) { var y = Dosyalar.BosYol(Ayar.Uc, ad); File.Move(yol, y); yol = y; tut = true; } } }
+    if (tut) { List<Satir> s; if (!son.TryGetValue(h.ad, out s)) son[h.ad] = s = new List<Satir>(); s.Insert(0, new Satir { Ad = Path.GetFileName(yol), Alt = kim + ", " + DateTime.Now.ToString("HH.mm") + ek, Yol = yol, Ayar = g.kendim ? g.ayar : null }); if (s.Count > 3) s.RemoveAt(3); }
+    Balon(ek == ", yazdırıldı" ? "Yazıcıya gitti" : ek != "" ? "Yazdırılamadı, klasöre kaydedildi" : "Dosya indi", Path.GetFileName(yol) + (ek != "" && sonYazdirma != "" ? "\n" + sonYazdirma : ""), tut ? yol : null); if (h == ben && !mesgul && !girise) Yerlestir();
   }
 }
 

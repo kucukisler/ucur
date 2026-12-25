@@ -85,10 +85,11 @@ export function sunucu({ url, anahtar, al = (...a) => fetch(...a), xhr = globalT
     ben: (o) => rpc(o, 'ben'), kisiler: (o) => rpc(o, 'kisilerim'),
     kisiKarar: (o, ad, karar) => rpc(o, 'kisi_karar', { p_ad: ad, p_karar: karar }),
     uzat: (o, g) => rpc(o, 'gonderi_uzat', { p_gonderi: g.id, p_cihaz: o.cihaz }),
+    yazdirAyar: (o, p) => rpc(o, 'yazdir_ayar', { p }),
     kestirmeAc: (o) => rpc(o, 'kestirme_ac', { p_cihaz: o.cihaz }),
     davetAc: (o) => rpc(o, 'davet_ac'), davetBak: (kod) => iste('/rest/v1/rpc/davet_bak', { govde: { p_kod: kod } }), davetKabul: (o, kod) => rpc(o, 'davet_kabul', { p_kod: kod }),
     alici: (o, ad) => rpc(o, 'alici', { p_ad: ad, p_cihaz: o.cihaz }),
-    async gonder(o, kime, dosya, ilerle = () => {}, yap) {
+    async gonder(o, kime, dosya, ilerle = () => {}, yap, ayar) {
       if (dosya.size + 65 > AZAMI) throw hata('buyuk');
       if (!dosya.size) throw hata('bos');
       const a = await this.alici(o, kime);
@@ -98,7 +99,7 @@ export function sunucu({ url, anahtar, al = (...a) => fetch(...a), xhr = globalT
       if (ad.length > 180) ad = ad.slice(0, 180 - uz.length) + uz;
       const veri = await kilitle(h, 'd', await dosya.arrayBuffer());
       if (veri.length > AZAMI) throw hata('buyuk');
-      const bilgi = b64(await kilitle(h, 'b', yaz.encode(JSON.stringify({ ad, tur: (dosya.type || '').slice(0, 120), boyut: dosya.size, yap }))));
+      const bilgi = b64(await kilitle(h, 'b', yaz.encode(JSON.stringify({ ad, tur: (dosya.type || '').slice(0, 120), boyut: dosya.size, yap, ayar: yap ? ayar || undefined : undefined }))));
       const anahtarlar = await Promise.all(a.cihazlar.map(async (c) => ({ cihaz: c.id, anahtar: await sar(h, c.anahtar) })));
       const id = await rpc(o, 'gonderi_basla', { p_ad: kime, p_cihaz: o.cihaz, p_bilgi: bilgi, p_boyut: veri.length, p_anahtarlar: anahtarlar });
       await yukle(o, id, veri, ilerle);

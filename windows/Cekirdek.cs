@@ -59,7 +59,15 @@ public class Hesap {
   public void RsaKoy(RSAParameters p) { Func<byte[], string> b = Convert.ToBase64String; rsa = new Dictionary<string, string> { { "n", b(p.Modulus) }, { "d", b(p.D) }, { "p", b(p.P) }, { "q", b(p.Q) }, { "dp", b(p.DP) }, { "dq", b(p.DQ) }, { "iq", b(p.InverseQ) } }; acici = null; }
   public IRsa Rsa() { if (acici != null) return acici; Func<string, byte[]> c = k => Convert.FromBase64String(rsa[k]); return acici = Kripto.Rsa(new RSAParameters { Modulus = c("n"), Exponent = new byte[] { 1, 0, 1 }, D = c("d"), P = c("p"), Q = c("q"), DP = c("dp"), DQ = c("dq"), InverseQ = c("iq") }); }
 }
-public class Gelen { public string id, kimden, cihaz, ad, tur, yap; public bool kendim, onay, bozuk; public long boyut; public byte[] h; }
+// Telefonda seçilen yazdırma tercihi. Beklenmeyen değer gelirse hiç yokmuş gibi davranılır.
+public class Tercih {
+  public bool a3, renk, arkali; public int adet;
+  public static Tercih Oku(object o) {
+    var d = o as Dictionary<string, object>; if (d == null) return null;
+    try { var k = (string)d["kagit"]; int y = Convert.ToInt32(d["yuz"]), n = Convert.ToInt32(d["adet"]); if ((k != "A4" && k != "A3") || (y != 1 && y != 2) || n < 1 || n > 20) return null; return new Tercih { a3 = k == "A3", renk = (bool)d["renk"], arkali = y == 2, adet = n }; } catch (Exception) { return null; }
+  }
+}
+public class Gelen { public Tercih ayar; public string id, kimden, cihaz, ad, tur, yap; public bool kendim, onay, bozuk; public long boyut; public byte[] h; }
 
 public class Sunucu {
   public string Url = "https://nbmkpvgjmxjdsjqdzsor.supabase.co", Anahtar = "sb_publishable_7NMO8bo2kOYcebWtkx26gA_CJ31d5XS";
@@ -117,7 +125,7 @@ public class Sunucu {
       var g = new Gelen { id = S(d, "id"), kimden = S(d, "kimden"), cihaz = S(d, "cihaz"), kendim = B(d, "kendim"), onay = B(d, "onay"), ad = "Açılamayan dosya", tur = "" };
       try {
         g.h = h.Rsa().Ac(Convert.FromBase64String(S(d, "anahtar")));
-        var b = (Dictionary<string, object>)js2().DeserializeObject(Encoding.UTF8.GetString(Kripto.Ac(g.h, 'b', Convert.FromBase64String(S(d, "bilgi"))))); g.ad = S(b, "ad") ?? "dosya"; g.tur = S(b, "tur") ?? ""; g.yap = S(b, "yap"); g.boyut = b.ContainsKey("boyut") ? Convert.ToInt64(b["boyut"]) : 0;
+        var b = (Dictionary<string, object>)js2().DeserializeObject(Encoding.UTF8.GetString(Kripto.Ac(g.h, 'b', Convert.FromBase64String(S(d, "bilgi"))))); g.ad = S(b, "ad") ?? "dosya"; g.tur = S(b, "tur") ?? ""; g.yap = S(b, "yap"); g.ayar = b.ContainsKey("ayar") ? Tercih.Oku(b["ayar"]) : null; g.boyut = b.ContainsKey("boyut") ? Convert.ToInt64(b["boyut"]) : 0;
       } catch (Exception) { g.bozuk = true; }
       return g;
     }).ToList()).ConfigureAwait(false);
