@@ -19,7 +19,7 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("Uçur")]
 [assembly: AssemblyProduct("Uçur")]
-[assembly: AssemblyVersion("1.3.0.0")]
+[assembly: AssemblyVersion("1.4.0.0")]
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.6.1")]
 
 namespace Ucur {
@@ -116,7 +116,7 @@ public static class Dosyalar {
 public class Satir { public Tercih Ayar; public string Ad, Alt, Yol; public Gelen Bekleyen; }
 
 public class Pencere : Form {
-  static readonly Dictionary<string, string> H = new Dictionary<string, string> { { "baglanti", "İnternete bağlanılamadı." }, { "yanlis_sifre", "Kullanıcı adı ya da şifre yanlış." }, { "cok_deneme", "Çok fazla deneme oldu, biraz bekle." }, { "cihaz_siniri", "Bu hesapta 10 cihaz var. Telefondan birini çıkar." }, { "giris_gerekli", "Oturumun kapanmış, yeniden gir." }, { "kisi_yok", "Bu adda biri yok." }, { "cihaz_yok", "Bu kişi henüz hiçbir cihazda oturum açmamış." }, { "baska_cihaz_yok", "Önce telefonunda da Uçur’a gir." }, { "buyuk", "Dosya 50 MB’tan büyük." }, { "bos", "Dosya boş." }, { "gonderilemedi", "Bu kişiye dosya gönderemiyorsun." }, { "onay_bekliyor", "Bu kişi seni henüz kabul etmedi." }, { "cok_hizli", "Saatte en çok 60 dosya gidebilir." }, { "alan_dolu", "Uçur şu an dolu, sonra dene." }, { "alan_dolu_kisi", "Alınmayı bekleyen dosyaların çok yer tutuyor." },
+  static readonly Dictionary<string, string> H = new Dictionary<string, string> { { "ad_alinmis", "Bu ad alınmış, başka bir ad dene." }, { "ad_gecersiz", "Ad 3-20 harf, rakam ya da nokta olsun." }, { "sifre_kisa", "Şifre en az 8 karakter olsun." }, { "sifre_zayif", "Bu şifre çok kolay, başkasını dene." }, { "baglanti", "İnternete bağlanılamadı." }, { "yanlis_sifre", "Kullanıcı adı ya da şifre yanlış." }, { "cok_deneme", "Çok fazla deneme oldu, biraz bekle." }, { "cihaz_siniri", "Bu hesapta 10 cihaz var. Telefondan birini çıkar." }, { "giris_gerekli", "Oturumun kapanmış, yeniden gir." }, { "kisi_yok", "Bu adda biri yok." }, { "cihaz_yok", "Bu kişi henüz hiçbir cihazda oturum açmamış." }, { "baska_cihaz_yok", "Önce telefonunda da Uçur’a gir." }, { "buyuk", "Dosya 50 MB’tan büyük." }, { "bos", "Dosya boş." }, { "gonderilemedi", "Bu kişiye dosya gönderemiyorsun." }, { "onay_bekliyor", "Bu kişi seni henüz kabul etmedi." }, { "cok_hizli", "Saatte en çok 60 dosya gidebilir." }, { "alan_dolu", "Uçur şu an dolu, sonra dene." }, { "alan_dolu_kisi", "Alınmayı bekleyen dosyaların çok yer tutuyor." },
     { "yazici_yok", "Yazıcı bulunamadı." }, { "yazici_sanal", "Seçili yazıcı kâğıda basmıyor." }, { "tur_yazdirilmaz", "Bu tür dosya yazdırılamıyor." }, { "program_yok", "Bu dosyayı yazdıracak program yok." }, { "ofis_takildi", "Office yanıt vermedi. Dosyayı açıp bak." }, { "yazdirilamadi", "Yazdırılamadı." }, { "bozuk", "Dosya açılamadı." } };
   static string Mesaj(Exception e) { var k = e as Hata; string s; return k != null && H.TryGetValue(k.Kod, out s) ? s : e is UnauthorizedAccessException ? "Dosyaya erişilemedi." : "Bir sorun çıktı, yeniden dene."; }
   public static Func<Sunucu> SunucuUret = () => new Sunucu();
@@ -155,19 +155,35 @@ public class Pencere : Form {
     if (ben == null || girise) Giris(); else Ana(); ResumeLayout(); Invalidate(true);
   }
   void Giris() {
-    TextBox ad = null, sifre = null; Dugme gir = null; string uyari = durum;
-    var k = Kart(255, 76, 350, 372, g => { Gor.Yaz(g, "Giriş yap", Gor.Yazi(22, true), Gor.Mor, R(18, 18, 300, 30)); Gor.Yaz(g, "Kullanıcı adı", Gor.Yazi(14), Gor.Mor, R(18, 60, 300, 20)); Gor.Yaz(g, "Şifre", Gor.Yazi(14), Gor.Mor, R(18, 142, 300, 20)); Gor.Kutu(g, R(18, 84, 314, 46), 12, Color.White, Gor.Cer); Gor.Kutu(g, R(18, 166, 314, 46), 12, Color.White, Gor.Cer); Gor.Yaz(g, uyari, Gor.Yazi(14), Gor.Uyari, R(18, 220, 314, 22)); });
+    TextBox ad = null, sifre = null; Dugme gir = null; string uyari = durum, etiket = hesapAc ? "Hesap aç" : "Giriş yap";
+    var k = Kart(255, 76, 350, 372, g => { Gor.Yaz(g, etiket, Gor.Yazi(22, true), Gor.Mor, R(18, 18, 300, 30)); Gor.Yaz(g, "Kullanıcı adı", Gor.Yazi(14), Gor.Mor, R(18, 60, 300, 20)); Gor.Yaz(g, "Şifre", Gor.Yazi(14), Gor.Mor, R(18, 142, 300, 20)); Gor.Kutu(g, R(18, 84, 314, 46), 12, Color.White, Gor.Cer); Gor.Kutu(g, R(18, 166, 314, 46), 12, Color.White, Gor.Cer); Gor.Yaz(g, uyari, Gor.Yazi(14), Gor.Uyari, R(18, 220, 314, 22)); });
     ad = new TextBox { BorderStyle = BorderStyle.None, Font = new Font("Segoe UI", 16 * Gor.O, GraphicsUnit.Pixel), ForeColor = Gor.Mor, AccessibleName = "Kullanıcı adı", MaxLength = 24, Text = girise && ben != null && durum == H["giris_gerekli"] ? ben.ad : "" }; Koy(k, ad, 32, 96, 286, 24);
-    sifre = new TextBox { BorderStyle = BorderStyle.None, Font = ad.Font, ForeColor = Gor.Mor, UseSystemPasswordChar = true, AccessibleName = "Şifre" }; Koy(k, sifre, 32, 178, 286, 24);
-    gir = new Dugme("Giriş yap", Tarz.Kirmizi, async (s, e) => {
-      if (ad.Text.Trim() == "" || sifre.Text == "") return; gir.Enabled = false; gir.Text = "Giriliyor…"; string a = Sunucu.AdDuzelt(ad.Text), p = sifre.Text;
+    sifre = new TextBox { BorderStyle = BorderStyle.None, Font = ad.Font, ForeColor = Gor.Mor, UseSystemPasswordChar = true, AccessibleName = "Şifre" }; Koy(k, sifre, 32, 178, 216, 24);
+    Koy(k, new Dugme("Göster", Tarz.Duz, (s, e) => { sifre.UseSystemPasswordChar = !sifre.UseSystemPasswordChar; ((Control)s).Text = sifre.UseSystemPasswordChar ? "Göster" : "Gizle"; }) { Boy = 13, TabStop = false }, 256, 170, 68, 38);
+    if (hesapAc && uyari == "") uyari = "Şifre en az 8 karakter olsun, bir yere yaz.";
+    gir = new Dugme(etiket, Tarz.Kirmizi, async (s, e) => {
+      if (ad.Text.Trim() == "" || sifre.Text == "") return; gir.Enabled = false; gir.Text = hesapAc ? "Açılıyor…" : "Giriliyor…"; string a = Sunucu.AdDuzelt(ad.Text), p = sifre.Text;
       try {
+        if (hesapAc) {
+          if (a.Length < 3 || a.Length > 20 || !System.Text.RegularExpressions.Regex.IsMatch(a, "^[a-z0-9]+([._][a-z0-9]+)*$")) throw new Hata("ad_gecersiz"); if (p.Length < 8) throw new Hata("sifre_kisa");
+          var kod = await api.HesapAc(a, p); hesapAc = false; KodGoster(a, kod); // hesap açıldı: giriş olmasa da kod kaybolmaz
+        }
         var h = await api.Gir(a, p, "Windows: " + (Environment.MachineName.Length > 28 ? Environment.MachineName.Substring(0, 28) : Environment.MachineName)); bool ilk = ayar.hesaplar.Count == 0;
         ayar.hesaplar.RemoveAll(x => x.ad == a); ayar.hesaplar.Add(h); Sec(h); if (ilk) { Baslangic(true); Directory.CreateDirectory(Ayar.Uc); }
-      } catch (Exception x) { uyari = Mesaj(x); gir.Enabled = true; gir.Text = "Giriş yap"; k.Invalidate(); }
+      } catch (Exception x) { uyari = Mesaj(x); gir.Enabled = true; if (!hesapAc) etiket = "Giriş yap"; gir.Text = etiket; k.Invalidate(); }
     }); Koy(k, gir, 18, 250, 314, 46); AcceptButton = gir;
-    if (ayar.hesaplar.Count > 0) Koy(k, new Dugme("Geri", Tarz.Duz, (s, e) => { Sec(ayar.hesaplar.FirstOrDefault(x => x == ben) ?? ayar.hesaplar[0]); }) { Boy = 14 }, 272, 16, 60, 34);
-    Koy(k, new Dugme("Hesabım yok, hesap aç", Tarz.Duz, (s, e) => Ac("https://kucukisler.github.io/ucur/")) { Boy = 14 }, 18, 310, 314, 40); ActiveControl = ad;
+    if (ayar.hesaplar.Count > 0) Koy(k, new Dugme("Geri", Tarz.Duz, (s, e) => { hesapAc = false; Sec(ayar.hesaplar.FirstOrDefault(x => x == ben) ?? ayar.hesaplar[0]); }) { Boy = 14 }, 272, 16, 60, 34);
+    Koy(k, new Dugme(hesapAc ? "Hesabım var, giriş yap" : "Hesabım yok, hesap aç", Tarz.Duz, (s, e) => { hesapAc = !hesapAc; durum = ""; Yerlestir(); }) { Boy = 14 }, 18, 310, 314, 40); ActiveControl = ad;
+  }
+  bool hesapAc;
+  void KodGoster(string ad, string kod) {
+    using (var f = new Form { Text = "Kurtarma kodu", FormBorderStyle = FormBorderStyle.FixedDialog, ControlBox = false, ShowInTaskbar = false, StartPosition = FormStartPosition.CenterParent, BackColor = Color.White, AutoScaleMode = AutoScaleMode.None, ClientSize = new Size(Gor.P(400), Gor.P(270)) }) {
+      var z = new Yuzey { BackColor = Color.White, Dock = DockStyle.Fill }; f.Controls.Add(z);
+      z.Ciz = g => { Gor.Yaz(g, "@" + ad + " hesabı açıldı", Gor.Yazi(20, true), Gor.Mor, R(20, 18, 360, 28)); Gor.Yaz(g, "Şifre unutulursa bu kodla yenisi konur.", Gor.Yazi(14), Gor.Mor, R(20, 54, 360, 22)); Gor.Yaz(g, "Bir yere yaz, bir daha gösterilmez.", Gor.Yazi(14, true), Gor.Mor, R(20, 76, 360, 22)); Gor.Kutu(g, R(20, 112, 360, 62), 14, Gor.Sat); };
+      Koy(z, new TextBox { Text = kod, ReadOnly = true, BorderStyle = BorderStyle.None, BackColor = Gor.Sat, ForeColor = Gor.Mor, TextAlign = HorizontalAlignment.Center, Font = Gor.Yazi(21, true), AccessibleName = "Kurtarma kodu", TabStop = false }, 28, 129, 344, 30);
+      Koy(z, new Dugme("Kopyala", Tarz.Beyaz, (s, e) => { try { Clipboard.SetText("Uçur, @" + ad + " kurtarma kodu: " + kod); ((Control)s).Text = "Kopyalandı"; } catch (Exception) { } }), 20, 200, 174, 46); Koy(z, new Dugme("Yazdım", Tarz.Kirmizi, (s, e) => f.Close()), 206, 200, 174, 46);
+      f.ShowDialog(this);
+    }
   }
   void Sec(Hesap h) { ben = h; kime = h.ad; girise = false; durum = ""; kisiler = new List<string>(); ayar.secili = h.ad; ayar.Yaz(); Yerlestir(); Tazele(); }
   static string Boyut(IEnumerable<string> l) { double n = l.Sum(f => { try { return new FileInfo(f).Length; } catch (Exception) { return 0L; } }); return n < 1e6 ? Math.Max(1, Math.Round(n / 1e3)) + " KB" : Math.Round(n / 1e6, 1).ToString(new System.Globalization.CultureInfo("tr-TR")) + " MB"; }
@@ -200,7 +216,7 @@ public class Pencere : Form {
   }
   ContextMenuStrip Menu_() {
     var m = new ContextMenuStrip(); if (yeniSurum) m.Items.Add("Yeni sürümü indir", null, (s, e) => Ac("https://kucukisler.github.io/ucur/indir.html")); foreach (var h in ayar.hesaplar) { var k = h; m.Items.Add(new ToolStripMenuItem("@" + k.ad, null, (s, e) => Sec(k)) { Checked = k == ben, Enabled = !mesgul }); }
-    m.Items.Add("Başka hesap ekle", null, (s, e) => { girise = true; durum = ""; Yerlestir(); }); m.Items.Add(new ToolStripSeparator());
+    m.Items.Add("Başka hesap ekle", null, (s, e) => { girise = true; hesapAc = false; durum = ""; Yerlestir(); }); m.Items.Add(new ToolStripSeparator());
     var y = new ToolStripMenuItem("Yazıcı"); var sec = Yazici.Secili(ayar.yazici); y.DropDownItems.Add(new ToolStripMenuItem("Windows’un varsayılanı", null, (s, e) => { ayar.yazici = null; ayar.Yaz(); }) { Checked = ayar.yazici == null }); foreach (var a in Yazici.Liste()) { var b = a; y.DropDownItems.Add(new ToolStripMenuItem(b, null, (s, e) => { ayar.yazici = b; ayar.Yaz(); }) { Checked = ayar.yazici == b }); } m.Items.Add(y);
     m.Items.Add(new ToolStripMenuItem("Windows açılınca başlasın", null, (s, e) => Baslangic(!Basliyor())) { Checked = Basliyor() }); m.Items.Add(new ToolStripSeparator());
     m.Items.Add("@" + ben.ad + " hesabından çık", null, async (s, e) => { var h = ben; try { await api.CihazSil(h); } catch (Hata x) { if (x.Kod != "giris_gerekli") { durum = Mesaj(x); Yerlestir(); return; } } ayar.hesaplar.Remove(h); ben = null; if (ayar.hesaplar.Count > 0) Sec(ayar.hesaplar[0]); else { ayar.secili = null; ayar.Yaz(); Yerlestir(); } });
@@ -231,7 +247,7 @@ public class Pencere : Form {
   async Task<bool> Bas(string yol, bool soyle, Tercih t) { try { var y = ayar.yazici; sonYazdirma = await Task.Run(() => Yazici.Yazdir(yol, y, t)); if (soyle) { durum = sonYazdirma == "" ? "Yazıcıya gitti." : sonYazdirma; Yerlestir(); } return true; } catch (Exception e) { var m = e is Hata ? Mesaj(e) : H["yazdirilamadi"]; if (soyle) { durum = m; Yerlestir(); } else sonYazdirma = m; return false; } }
   string sonYazdirma = "";
   static readonly System.Net.Http.HttpClient Web = new System.Net.Http.HttpClient { Timeout = TimeSpan.FromSeconds(20) };
-  const int Surum = 4; bool yeniSurum;
+  const int Surum = 5; bool yeniSurum;
   // Yalnızca haber verir; yeni programı kişi kendisi indirir.
   async void SurumBak() {
     while (!cik) {
@@ -280,7 +296,7 @@ static class Program {
   static bool soylendi;
   static void Soyle(object e) {
     if (soylendi) return; soylendi = true; string net = "?"; try { using (var k = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\Full")) net = k.GetValue("Version") + " / " + k.GetValue("Release"); } catch (Exception) { }
-    var m = "Uçur 1.3\nWindows: " + Environment.OSVersion.Version + (Environment.Is64BitOperatingSystem ? " 64 bit" : " 32 bit") + "\n.NET: " + net + "\n\n" + e; if (m.Length > 1500) m = m.Substring(0, 1500);
+    var m = "Uçur 1.4\nWindows: " + Environment.OSVersion.Version + (Environment.Is64BitOperatingSystem ? " 64 bit" : " 32 bit") + "\n.NET: " + net + "\n\n" + e; if (m.Length > 1500) m = m.Substring(0, 1500);
     try { Directory.CreateDirectory(Ayar.Klasor); File.WriteAllText(Path.Combine(Ayar.Klasor, "hata.txt"), m); } catch (Exception) { }
     MessageBox.Show("Uçur açılamadı. Bu pencerenin görüntüsünü alıp gönder.\n\n" + m, "Uçur", MessageBoxButtons.OK, MessageBoxIcon.Error);
   }

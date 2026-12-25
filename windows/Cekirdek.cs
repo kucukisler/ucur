@@ -106,6 +106,8 @@ public class Sunucu {
   static bool B(IDictionary<string, object> d, string k) { object v; return d.TryGetValue(k, out v) && v is bool && (bool)v; }
 
   public static string AdDuzelt(string s) { s = s.Trim().TrimStart('@').ToLower(new System.Globalization.CultureInfo("tr-TR")); foreach (var c in new[] { "ıi", "şs", "ğg", "üu", "öo", "çc" }) s = s.Replace(c[0], c[1]); return s; }
+  // Hesap açar, kurtarma kodunu döndürür.
+  public async Task<string> HesapAc(string ad, string sifre) { var j = (Dictionary<string, object>)await Json("/functions/v1/kayit", null, new { ad, sifre }).ConfigureAwait(false); return S(j, "kod") ?? ""; }
   public async Task<Hesap> Gir(string ad, string sifre, string cihazAdi) {
     var h = new Hesap { ad = ad };
     try { Yerles(h, await Json("/auth/v1/token?grant_type=password", null, new { email = ad + "@ucur.invalid", password = sifre }).ConfigureAwait(false)); } catch (Hata e) { if (e.Kod == "invalid_credentials") throw new Hata("yanlis_sifre"); throw; }
