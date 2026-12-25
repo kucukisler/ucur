@@ -19,8 +19,8 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("Uçur")]
 [assembly: AssemblyProduct("Uçur")]
-[assembly: AssemblyVersion("1.2.0.0")]
-[assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8")]
+[assembly: AssemblyVersion("1.3.0.0")]
+[assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.6.1")]
 
 namespace Ucur {
 public static class Gor {
@@ -231,7 +231,7 @@ public class Pencere : Form {
   async Task<bool> Bas(string yol, bool soyle, Tercih t) { try { var y = ayar.yazici; sonYazdirma = await Task.Run(() => Yazici.Yazdir(yol, y, t)); if (soyle) { durum = sonYazdirma == "" ? "Yazıcıya gitti." : sonYazdirma; Yerlestir(); } return true; } catch (Exception e) { var m = e is Hata ? Mesaj(e) : H["yazdirilamadi"]; if (soyle) { durum = m; Yerlestir(); } else sonYazdirma = m; return false; } }
   string sonYazdirma = "";
   static readonly System.Net.Http.HttpClient Web = new System.Net.Http.HttpClient { Timeout = TimeSpan.FromSeconds(20) };
-  const int Surum = 3; bool yeniSurum;
+  const int Surum = 4; bool yeniSurum;
   // Yalnızca haber verir; yeni programı kişi kendisi indirir.
   async void SurumBak() {
     while (!cik) {
@@ -280,7 +280,7 @@ static class Program {
   static bool soylendi;
   static void Soyle(object e) {
     if (soylendi) return; soylendi = true; string net = "?"; try { using (var k = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\Full")) net = k.GetValue("Version") + " / " + k.GetValue("Release"); } catch (Exception) { }
-    var m = "Uçur 1.2\nWindows: " + Environment.OSVersion.Version + (Environment.Is64BitOperatingSystem ? " 64 bit" : " 32 bit") + "\n.NET: " + net + "\n\n" + e; if (m.Length > 1500) m = m.Substring(0, 1500);
+    var m = "Uçur 1.3\nWindows: " + Environment.OSVersion.Version + (Environment.Is64BitOperatingSystem ? " 64 bit" : " 32 bit") + "\n.NET: " + net + "\n\n" + e; if (m.Length > 1500) m = m.Substring(0, 1500);
     try { Directory.CreateDirectory(Ayar.Klasor); File.WriteAllText(Path.Combine(Ayar.Klasor, "hata.txt"), m); } catch (Exception) { }
     MessageBox.Show("Uçur açılamadı. Bu pencerenin görüntüsünü alıp gönder.\n\n" + m, "Uçur", MessageBoxButtons.OK, MessageBoxIcon.Error);
   }
