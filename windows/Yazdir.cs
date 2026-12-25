@@ -38,12 +38,19 @@ public static class Pdf {
     public void Dispose() { lock (Kilit) { if (d != IntPtr.Zero) { FPDF_CloseDocument(d); d = IntPtr.Zero; t.Free(); } } }
   }
 }
+public class YaziciBilgi { public string ad; public bool renk, arkali, a3; }
 public static class Yazici {
   static readonly string[] Resim = { ".jpg", ".jpeg", ".png", ".bmp", ".gif", ".tif", ".tiff" };
   // Kâğıtsız "yazıcılar" dosya adı sormak için pencere açar; onlara kendiliğinden gönderilmez.
   public static bool Sanal(string ad) { return new[] { "Print to PDF", "XPS", "OneNote", "Fax", "Faks" }.Any(x => ad.IndexOf(x, StringComparison.OrdinalIgnoreCase) >= 0); }
   public static string Secili(string istenen) { var l = Liste(); if (istenen != null && l.Contains(istenen)) return istenen; var v = new PrinterSettings(); return v.IsValid ? v.PrinterName : null; }
   public static List<string> Liste() { try { return PrinterSettings.InstalledPrinters.Cast<string>().ToList(); } catch (Exception) { return new List<string>(); } }
+  // Telefonda seçilebilsin diye kâğıda basan yazıcılar ve yapabildikleri. Ağ yazıcısı geç yanıt verebilir, arka planda çağrılır.
+  public static List<YaziciBilgi> Bilgi() {
+    var l = new List<YaziciBilgi>();
+    foreach (var a in Liste().Where(x => !Sanal(x) && x.Length <= 200).Take(20)) { var y = new YaziciBilgi { ad = a }; try { var p = new PrinterSettings { PrinterName = a }; y.renk = p.SupportsColor; y.arkali = p.CanDuplex; y.a3 = p.PaperSizes.Cast<PaperSize>().Any(k => k.Kind == PaperKind.A3 || (Math.Abs(k.Width - 1169) <= 6 && Math.Abs(k.Height - 1654) <= 6)); } catch (Exception) { /* yanıt vermeyen yazıcı yine listede dursun */ } l.Add(y); }
+    return l;
+  }
   // Sayfayı basılabilir alana sığdırır; küçük sayfayı büyütmez. Birim: inçin yüzde biri.
   public static RectangleF Yerlesim(SizeF alan, SizeF sayfa, bool buyut) { float o = Math.Min(alan.Width / sayfa.Width, alan.Height / sayfa.Height); if (!buyut) o = Math.Min(1, o); float w = sayfa.Width * o, h = sayfa.Height * o; return new RectangleF((alan.Width - w) / 2, (alan.Height - h) / 2, w, h); }
   public static bool Dogrudan(string yol) { var u = Path.GetExtension(yol).ToLowerInvariant(); return u == ".pdf" || Resim.Contains(u); }
@@ -76,8 +83,10 @@ public static class Yazici {
     }
   }
   static string PdfBas(string y, string ad, string yol, Tercih t) { using (var b = new Pdf.Belge(File.ReadAllBytes(yol))) return Bas(y, ad, b.Sayfa, i => { var s = b.Boy(i); return new SizeF(s.Width / 72 * 100, s.Height / 72 * 100); }, b.Ciz, false, t); }
-  public static string Yazdir(string yol, string istenen, Tercih t = null) {
-    var y = Secili(istenen); if (y == null) throw new Hata("yazici_yok"); if (Sanal(y)) throw new Hata("yazici_sanal");
+  public static string Yazdir(string yol, string istenen, Tercih t = null, string telefondan = null) {
+    // Telefonda seçilen yazıcı yoksa başka yazıcıya basılmaz: kâğıt yanlış odadan çıkmasın.
+    if (telefondan != null && !Liste().Contains(telefondan)) throw new Hata("yazici_degismis");
+    var y = telefondan ?? Secili(istenen); if (y == null) throw new Hata("yazici_yok"); if (Sanal(y)) throw new Hata("yazici_sanal");
     var uz = Path.GetExtension(yol).ToLowerInvariant(); var ad = Path.GetFileName(yol);
     if (uz == ".pdf") return PdfBas(y, ad, yol, t);
     if (Resim.Contains(uz)) {

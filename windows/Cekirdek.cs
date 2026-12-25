@@ -67,7 +67,7 @@ public class Tercih {
     try { var k = (string)d["kagit"]; int y = Convert.ToInt32(d["yuz"]), n = Convert.ToInt32(d["adet"]); if ((k != "A4" && k != "A3") || (y != 1 && y != 2) || n < 1 || n > 20) return null; return new Tercih { a3 = k == "A3", renk = (bool)d["renk"], arkali = y == 2, adet = n }; } catch (Exception) { return null; }
   }
 }
-public class Gelen { public Tercih ayar; public string id, kimden, cihaz, ad, tur, yap; public bool kendim, onay, bozuk; public long boyut; public byte[] h; }
+public class Gelen { public Tercih ayar; public string yazici; public string id, kimden, cihaz, ad, tur, yap; public bool kendim, onay, bozuk; public long boyut; public byte[] h; }
 
 public class Sunucu {
   public string Url = "https://nbmkpvgjmxjdsjqdzsor.supabase.co", Anahtar = "sb_publishable_7NMO8bo2kOYcebWtkx26gA_CJ31d5XS";
@@ -114,6 +114,7 @@ public class Sunucu {
     var p = await Task.Run(() => Kripto.RsaUret()).ConfigureAwait(false); h.RsaKoy(p);
     h.cihaz = (string)await Rpc(h, "cihaz_ekle", new { p_tur = "bilgisayar", p_ad = cihazAdi, p_anahtar = Kripto.Spki(p) }).ConfigureAwait(false); return h;
   }
+  public Task Yazicilar(Hesap h, List<YaziciBilgi> l) { return Rpc(h, "cihaz_yazicilar", new { p_cihaz = h.cihaz, p_yazicilar = l.Select(y => new { y.ad, y.renk, y.arkali, y.a3 }).ToArray() }); }
   public Task CihazSil(Hesap h) { return Rpc(h, "cihaz_sil", new { p_cihaz = h.cihaz }); }
   public Task Karar(Hesap h, string ad, string karar) { return Rpc(h, "kisi_karar", new { p_ad = ad, p_karar = karar }); }
   public async Task<List<string>> Kisiler(Hesap h) { return ((IEnumerable)await Rpc(h, "kisilerim", new { }).ConfigureAwait(false)).Cast<Dictionary<string, object>>().Where(k => S(k, "durum") == "kabul").Select(k => S(k, "ad")).ToList(); }
@@ -127,7 +128,7 @@ public class Sunucu {
       var g = new Gelen { id = S(d, "id"), kimden = S(d, "kimden"), cihaz = S(d, "cihaz"), kendim = B(d, "kendim"), onay = B(d, "onay"), ad = "Açılamayan dosya", tur = "" };
       try {
         g.h = h.Rsa().Ac(Convert.FromBase64String(S(d, "anahtar")));
-        var b = (Dictionary<string, object>)js2().DeserializeObject(Encoding.UTF8.GetString(Kripto.Ac(g.h, 'b', Convert.FromBase64String(S(d, "bilgi"))))); g.ad = S(b, "ad") ?? "dosya"; g.tur = S(b, "tur") ?? ""; g.yap = S(b, "yap"); g.ayar = b.ContainsKey("ayar") ? Tercih.Oku(b["ayar"]) : null; g.boyut = b.ContainsKey("boyut") ? Convert.ToInt64(b["boyut"]) : 0;
+        var b = (Dictionary<string, object>)js2().DeserializeObject(Encoding.UTF8.GetString(Kripto.Ac(g.h, 'b', Convert.FromBase64String(S(d, "bilgi"))))); g.ad = S(b, "ad") ?? "dosya"; g.tur = S(b, "tur") ?? ""; g.yap = S(b, "yap"); g.yazici = S(b, "yazici"); g.ayar = b.ContainsKey("ayar") ? Tercih.Oku(b["ayar"]) : null; g.boyut = b.ContainsKey("boyut") ? Convert.ToInt64(b["boyut"]) : 0;
       } catch (Exception) { g.bozuk = true; }
       return g;
     }).ToList()).ConfigureAwait(false);
