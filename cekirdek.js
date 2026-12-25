@@ -86,24 +86,33 @@ export function sunucu({ url, anahtar, al = (...a) => fetch(...a), xhr = globalT
     kisiKarar: (o, ad, karar) => rpc(o, 'kisi_karar', { p_ad: ad, p_karar: karar }),
     uzat: (o, g) => rpc(o, 'gonderi_uzat', { p_gonderi: g.id, p_cihaz: o.cihaz }),
     yazdirAyar: (o, p) => rpc(o, 'yazdir_ayar', { p }),
+    cihazAd: (o, id, ad) => rpc(o, 'cihaz_ad', { p_cihaz: id, p_ad: ad }), cihazYazici: (o, id, ad) => rpc(o, 'cihaz_yazici', { p_cihaz: id, p_yazici: ad }),
+    // Gönderdiğim ve henüz alınmamış dosyalar. Adları yalnızca gönderen cihaz okuyabilir.
+    async gidenler(o) {
+      const l = await rpc(o, 'gidenler', { p_cihaz: o.cihaz });
+      return Promise.all(l.map(async (g) => { try { return { ...g, ad: String(JSON.parse(oku.decode(await ac(await sarCoz(g.benim, o.gizli), 'b', coz64(g.bilgi)))).ad) }; } catch { return g; } }));
+    },
+    async gonderiSil(o, id) { await rpc(o, 'gonderi_sil', { p_gonderi: id }); await iste('/storage/v1/object/dosyalar/' + id, { tok: await jeton(o), yontem: 'DELETE' }).catch(() => {}); },
     kestirmeAc: (o) => rpc(o, 'kestirme_ac', { p_cihaz: o.cihaz }),
     davetAc: (o) => rpc(o, 'davet_ac'), davetBak: (kod) => iste('/rest/v1/rpc/davet_bak', { govde: { p_kod: kod } }), davetKabul: (o, kod) => rpc(o, 'davet_kabul', { p_kod: kod }),
     alici: (o, ad) => rpc(o, 'alici', { p_ad: ad, p_cihaz: o.cihaz }),
-    async gonder(o, kime, dosya, ilerle = () => {}, yap, ayar) {
+    async gonder(o, kime, dosya, ilerle = () => {}, { yap, ayar, yazici, hedef } = {}) {
       if (dosya.size + 65 > AZAMI) throw hata('buyuk');
       if (!dosya.size) throw hata('bos');
       const a = await this.alici(o, kime);
+      if (hedef) { a.cihazlar = a.cihazlar.filter((c) => c.id === hedef); if (!a.cihazlar.length) throw hata('hedef_yok'); }
       if (!a.cihazlar.length) throw hata(kime === o.ad ? 'baska_cihaz_yok' : 'cihaz_yok');
       const h = crypto.getRandomValues(new Uint8Array(64));
       let ad = dosya.name || 'dosya'; const uz = /\.[^.]{1,10}$/.exec(ad)?.[0] ?? '';
       if (ad.length > 180) ad = ad.slice(0, 180 - uz.length) + uz;
       const veri = await kilitle(h, 'd', await dosya.arrayBuffer());
       if (veri.length > AZAMI) throw hata('buyuk');
-      const bilgi = b64(await kilitle(h, 'b', yaz.encode(JSON.stringify({ ad, tur: (dosya.type || '').slice(0, 120), boyut: dosya.size, yap, ayar: yap ? ayar || undefined : undefined }))));
+      const bilgi = b64(await kilitle(h, 'b', yaz.encode(JSON.stringify({ ad, tur: (dosya.type || '').slice(0, 120), boyut: dosya.size, yap, ayar: yap ? ayar || undefined : undefined, yazici: yap ? yazici || undefined : undefined }))));
       const anahtarlar = await Promise.all(a.cihazlar.map(async (c) => ({ cihaz: c.id, anahtar: await sar(h, c.anahtar) })));
       const id = await rpc(o, 'gonderi_basla', { p_ad: kime, p_cihaz: o.cihaz, p_bilgi: bilgi, p_boyut: veri.length, p_anahtarlar: anahtarlar });
       await yukle(o, id, veri, ilerle);
       await rpc(o, 'gonderi_hazir', { p_gonderi: id });
+      try { if (!o.acik) { o.acik = await rpc(o, 'cihaz_anahtar', { p_cihaz: o.cihaz }); await sakla(o); } await rpc(o, 'gonderi_benim', { p_gonderi: id, p_benim: await sar(h, o.acik) }); } catch { /* yalnızca kendi listemde adı görünmez */ }
       jeton(o).then((tok) => iste('/functions/v1/bildir', { tok, govde: { gonderi: id } })).catch(() => {}); // bildirim gitmese de dosya gitti
       return id;
     },
