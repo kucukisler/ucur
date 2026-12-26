@@ -138,6 +138,8 @@ public class Sunucu {
   public Task CihazYazici(Hesap h, string id, string yazici) { return Rpc(h, "cihaz_yazici", new { p_cihaz = id, p_yazici = yazici }); }
   public async Task<List<Dictionary<string, object>>> Ortaklar(Hesap h) { return Dizi(await Rpc(h, "ortaklar", new { }).ConfigureAwait(false)); }
   public Task CihazOrtak(Hesap h, bool acik) { return Rpc(h, "cihaz_ortak", new { p_cihaz = h.cihaz, p_acik = acik }); }
+  public async Task<string> OkulGir(Hesap h, string kod) { return await Rpc(h, "okul_gir", new { p_kod = kod }).ConfigureAwait(false) as string; }
+  public async Task<string> OkulYenile(Hesap h) { return (string)await Rpc(h, "okul_kod_yenile", new { }).ConfigureAwait(false); }
   public Task CihazCikar(Hesap h, string id) { return Rpc(h, "cihaz_sil", new { p_cihaz = id }); }
   public Task CihazSil(Hesap h) { return Rpc(h, "cihaz_sil", new { p_cihaz = h.cihaz }); }
   public Task Karar(Hesap h, string ad, string karar) { return Rpc(h, "kisi_karar", new { p_ad = ad, p_karar = karar }); }

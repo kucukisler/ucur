@@ -32,7 +32,9 @@ public partial class Pencere {
   List<Dictionary<string, object>> cihazlarim = new List<Dictionary<string, object>>(); DateTime cihazAn;
   static string CihazIz(List<Dictionary<string, object>> l) { return string.Join("|", l.Select(c => M(c, "id") + M(c, "ad"))); }
   async Task CihazBak(Hesap h) { var b = await api.Ben(h); var l = L(b, "cihazlar").Where(c => M(c, "id") != h.cihaz).ToList(); List<Dictionary<string, object>> or = null; try { or = await api.Ortaklar(h); } catch (Hata) { } if (h != ben) return; var bu = L(b, "cihazlar").FirstOrDefault(c => M(c, "id") == h.cihaz); buOrtak = bu != null && bu.ContainsKey("ortak") && true.Equals(bu["ortak"]);
-    if (bu != null && !tanitim && yazicilarim.Count > 0 && !ayar.hesaplar.Any(x => ayar.tanitildi.Contains(x.cihaz))) OrtakTanit(h, M(bu, "ad"));
+    bool ilkOkul = cihazAn == DateTime.MinValue; string okulEski = okul + okulKodu; okul = M(b, "okul"); okulKodu = M(b, "okul_kodu"); if (okulEski != okul + okulKodu && hesabim) Yerlestir();
+    if (okul == "" && ilkOkul && Visible && !tanitim && !ayar.okulGec.Contains(h.ad)) { ayar.okulGec.Add(h.ad); ayar.Yaz(); BeginInvoke((Action)(() => OkulSor())); }
+    if (bu != null && okul != "" && !tanitim && yazicilarim.Count > 0 && !ayar.hesaplar.Any(x => ayar.tanitildi.Contains(x.cihaz))) OrtakTanit(h, M(bu, "ad"));
     if (or != null) { foreach (var c in or) { string s; c["yazici"] = ayar.hedef.TryGetValue("yazici|" + M(c, "id"), out s) ? s : ""; } bool fark = CihazIz(or) != CihazIz(ortaklar); ortaklar = or; if (fark && !mesgul && !girise && !hesabim) Yerlestir(); }
     tercih = b.ContainsKey("yazdir") ? Tercih.Oku(b["yazdir"]) : null; foreach (var c in l) { var e = cihazlarim.FirstOrDefault(x => M(x, "id") == M(c, "id")); if (e != null) { e["yazici"] = M(c, "yazici"); e["yazicilar"] = c.ContainsKey("yazicilar") ? c["yazicilar"] : null; } } cihazAn = DateTime.UtcNow; if (CihazIz(l) == CihazIz(cihazlarim)) return; cihazlarim = l; if (!mesgul && !girise && !hesabim) Yerlestir(); }
   Dictionary<string, object> Hedef() { string id; return ben != null && ayar.hedef.TryGetValue(ben.ad, out id) ? cihazlarim.FirstOrDefault(c => M(c, "id") == id) : null; }
@@ -87,7 +89,8 @@ public partial class Pencere {
     if (hson > 0) Koy(sol, new Dugme("Diğer hesaplar", Tarz.Duz, (s, e) => { hesapSayfa = hesapSayfa < hson ? hesapSayfa + 1 : 0; Yerlestir(); }) { Boy = 14 }, 257, 14, 120, 36);
     for (int i = 0; i < bu.Count; i++) { var h = bu[i]; Koy(sol, new Dugme("@" + h.ad, Tarz.Kisi, (s, e) => { if (h == ben) return; Sec(h); HesabimAc(); }) { Yuz = h.ad, Secili = h == ben, Enabled = !hesapIs }, 20, 56 + i * 58, 357, 50); }
     Koy(sol, new Dugme("Başka hesap ekle", Tarz.Kisi, (s, e) => { hesabim = false; girise = true; hesapAc = false; durum = ""; Yerlestir(); }) { Yuz = "+" }, 20, 56 + bu.Count * 58, 357, 50);
-    var yz = new Dugme("Yazıcı: " + (ayar.yazici ?? "Windows’un varsayılanı"), Tarz.Beyaz, null) { Boy = 14 }; yz.Click += (s, e) => Asagi(yz, YaziciMenu()); Koy(sol, yz, 20, 279, 357, 33);
+    var yz = new Dugme("Yazıcı: " + Kisa(ayar.yazici ?? "varsayılan", 13), Tarz.Beyaz, null) { Boy = 14 }; yz.Click += (s, e) => Asagi(yz, YaziciMenu()); Koy(sol, yz, 20, 279, 174, 33);
+    var ok = new Dugme(okulKodu != "" ? "Okul kodu: " + KodYaz(okulKodu) : okul != "" ? Kisa(okul, 23) : "Okul kodu gir", Tarz.Beyaz, null) { Boy = 14, Enabled = !hesapIs }; ok.Click += (s, e) => { if (okulKodu != "") Asagi(ok, OkulMenu()); else if (okul == "") OkulSor(); else { not = "Okulun: " + okul; Yerlestir(); } }; Koy(sol, ok, 203, 279, 174, 33);
     Koy(sol, new Dugme("Herkes burada yazdırabilsin: " + (buOrtak ? "evet" : "hayır"), Tarz.Beyaz, async (s, e) => await OrtakDegis()) { Boy = 14, Secili = buOrtak, Enabled = !hesapIs }, 20, 315, 357, 33);
     Koy(sol, new Dugme("Şifre değiştir", Tarz.Beyaz, (s, e) => SifreSor(false)) { Boy = 14, Enabled = !hesapIs }, 20, 243, 174, 33); Koy(sol, new Dugme("Kurtarma kodu al", Tarz.Beyaz, (s, e) => SifreSor(true)) { Boy = 14, Enabled = !hesapIs }, 203, 243, 174, 33);
     Koy(sol, new Dugme(ayar.sessiz ? "Ses: kapalı" : "Ses: açık", Tarz.Beyaz, (s, e) => { ayar.sessiz = !ayar.sessiz; ayar.Yaz(); Sesler.Cal(!ayar.sessiz); Yerlestir(); }) { Boy = 14 }, 20, 351, 140, 33);
@@ -116,6 +119,29 @@ public partial class Pencere {
     if (sekme == 1 && n > 1) Koy(sag, new Dugme("Hepsini sil", Tarz.Beyaz, async (s, e) => { var ids = liste.Select(d => M(d, "id")).ToList(); if (Sor(ids.Count + " dosya silinsin mi?\n\nHenüz almayanlar artık alamaz.")) await Yap(async h => { foreach (var id in ids) await api.GonderiSil(h, id); }, "Hepsi silindi."); }) { Enabled = !hesapIs }, 20, 358, 150, 42);
     if (son_ > 0) { Koy(sag, new Dugme("Önceki", Tarz.Duz, (s, e) => { sayfa--; Yerlestir(); }) { Boy = 14, Enabled = sayfa > 0 }, 184, 358, 66, 42); Koy(sag, new Dugme((sayfa + 1) + " / " + (son_ + 1), Tarz.Duz, (s, e) => { }) { Boy = 14, Enabled = false, TabStop = false }, 252, 358, 52, 42); Koy(sag, new Dugme("Sonraki", Tarz.Duz, (s, e) => { sayfa++; Yerlestir(); }) { Boy = 14, Enabled = sayfa < son_ }, 306, 358, 70, 42); }
   }
+  // Okul kodu bir kez girilir; aynı okuldakiler birbirinin açık yazıcılarından sormadan yazdırır. Kodu yalnızca yönetici görür ve değiştirir.
+  string okul = "", okulKodu = "";
+  static string Kisa(string s, int n) { return s.Length > n ? s.Substring(0, n - 1).TrimEnd() + "…" : s; }
+  static string KodYaz(string k) { return k.Length > 4 ? k.Substring(0, 4) + "-" + k.Substring(4) : k; }
+  void OkulSor() {
+    if (tanitim || ben == null) return; tanitim = true; var h = ben; string u = "", ad = null; bool is_ = false;
+    try {
+      using (var f = new Form { Text = "Okul kodu", FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false, MinimizeBox = false, ShowInTaskbar = false, StartPosition = FormStartPosition.CenterParent, BackColor = Color.White, AutoScaleMode = AutoScaleMode.None, ClientSize = new Size(Gor.P(420), Gor.P(286)) }) {
+        var z = new Yuzey { BackColor = Color.White, Dock = DockStyle.Fill }; f.Controls.Add(z);
+        z.Ciz = g => { Gor.Yaz(g, "Okul kodun var mı?", Gor.Yazi(20, true), Gor.Mor, R(20, 16, 380, 30)); Gor.Yaz(g, "Bir kez gir, okuldaki bütün yazıcılardan yazdır.", Gor.Yazi(14), Gor.Mor, R(20, 50, 380, 22)); Gor.Yaz(g, "Kodu okulundaki Uçur sorumlusundan alırsın.", Gor.Yazi(14), Gor.Mor, R(20, 72, 380, 22)); Gor.Kutu(g, R(20, 106, 380, 46), 12, Color.White, Gor.Cer); Gor.Yaz(g, u, Gor.Yazi(14), Gor.Uyari, R(20, 158, 380, 22)); };
+        var t = new TextBox { BorderStyle = BorderStyle.None, Font = new Font("Segoe UI", 16 * Gor.O, GraphicsUnit.Pixel), MaxLength = 12, CharacterCasing = CharacterCasing.Upper, AccessibleName = "Okul kodu" }; Koy(z, t, 34, 118, 352, 24); Dugme d = null;
+        d = new Dugme("Gir", Tarz.Kirmizi, async (s, e) => { if (t.Text.Trim() == "") return; d.Enabled = false; is_ = true; u = ""; try { ad = await api.OkulGir(h, t.Text); if (string.IsNullOrEmpty(ad)) u = "Bu kodla bir okul bulunamadı."; } catch (Exception x) { u = Mesaj(x); } is_ = false; if (!string.IsNullOrEmpty(ad)) f.DialogResult = DialogResult.OK; else { d.Enabled = true; z.Invalidate(); } });
+        Koy(z, d, 20, 186, 380, 46); f.AcceptButton = d; Koy(z, new Dugme("Şimdi değil", Tarz.Duz, (s, e) => f.Close()) { Boy = 14 }, 20, 240, 380, 34); f.FormClosing += (s, e) => { if (is_) e.Cancel = true; }; f.ShowDialog(this);
+      }
+    } finally { tanitim = false; }
+    if (string.IsNullOrEmpty(ad) || h != ben) return; okul = ad; durum = not = "Okulun: " + ad; cihazAn = DateTime.MinValue; Yerlestir(); Tazele();
+  }
+  ContextMenuStrip OkulMenu() {
+    var m = new ContextMenuStrip(); var k = KodYaz(okulKodu); m.Items.Add(new ToolStripMenuItem(okul) { Enabled = false }); m.Items.Add(new ToolStripMenuItem("Kod: " + k) { Enabled = false }); m.Items.Add(new ToolStripSeparator());
+    m.Items.Add("Kopyala", null, (s, e) => { try { Clipboard.SetText(k); not = "Okul kodu kopyalandı."; } catch (Exception) { not = "Kopyalanamadı, elle yaz: " + k; } Yerlestir(); });
+    m.Items.Add("Kodu değiştir", null, async (s, e) => { if (Sor("Okul kodu değişsin mi?\n\nEski kodla artık yeni kimse giremez. Girmiş olanlar yazdırmayı sürdürür.")) await Yap(async h => { var y = await api.OkulYenile(h); if (h == ben) okulKodu = y; }, "Okul kodu değişti."); });
+    return m;
+  }
   // Yazdırma her bilgisayarda açık gelir. Başındaki kişi bunu bir kez görür: bilgisayarın adını yazar ya da kapatır.
   bool tanitim;
   async void OrtakTanit(Hesap h, string ad) {
@@ -125,7 +151,7 @@ public partial class Pencere {
       if (ad.StartsWith("Windows: ")) ad = ad.Substring(9); bool kapat = false; string yeni = ad;
       using (var f = new Form { Text = "Uçur", Icon = Icon, FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false, MinimizeBox = false, TopMost = true, StartPosition = FormStartPosition.CenterScreen, BackColor = Color.White, AutoScaleMode = AutoScaleMode.None, ClientSize = new Size(Gor.P(440), Gor.P(318)) }) {
         var z = new Yuzey { BackColor = Color.White, Dock = DockStyle.Fill }; f.Controls.Add(z);
-        z.Ciz = g => { Gor.Yaz(g, "Herkes bu yazıcıdan yazdırabilir", Gor.Yazi(20, true), Gor.Mor, R(20, 18, 400, 30)); var y = new[] { "Uçur kullanan herkes, sormadan bu bilgisayarın", "yazıcısından kâğıt çıkarabilir. Dosyalarını göremez,", "bilgisayara dosya bırakamaz." }; for (int i = 0; i < 3; i++) Gor.Yaz(g, y[i], Gor.Yazi(15), Gor.Mor, R(20, 56 + i * 22, 400, 22)); Gor.Yaz(g, "Bu bilgisayarın listede görünecek adı", Gor.Yazi(14), Gor.Mor, R(20, 134, 400, 20)); Gor.Kutu(g, R(20, 158, 400, 46), 12, Color.White, Gor.Cer); };
+        z.Ciz = g => { Gor.Yaz(g, "Herkes bu yazıcıdan yazdırabilir", Gor.Yazi(20, true), Gor.Mor, R(20, 18, 400, 30)); var y = new[] { "Okulundaki herkes, sormadan bu bilgisayarın", "yazıcısından kâğıt çıkarabilir. Dosyalarını göremez,", "bilgisayara dosya bırakamaz." }; for (int i = 0; i < 3; i++) Gor.Yaz(g, y[i], Gor.Yazi(15), Gor.Mor, R(20, 56 + i * 22, 400, 22)); Gor.Yaz(g, "Bu bilgisayarın listede görünecek adı", Gor.Yazi(14), Gor.Mor, R(20, 134, 400, 20)); Gor.Kutu(g, R(20, 158, 400, 46), 12, Color.White, Gor.Cer); };
         var t = new TextBox { BorderStyle = BorderStyle.None, Font = new Font("Segoe UI", 16 * Gor.O, GraphicsUnit.Pixel), MaxLength = 40, Text = ad, AccessibleName = "Bilgisayarın adı" }; Koy(z, t, 34, 170, 372, 24); t.SelectAll();
         var d = new Dugme("Tamam", Tarz.Kirmizi, (s, e) => f.Close()); Koy(z, d, 20, 220, 400, 46); f.AcceptButton = d; Koy(z, new Dugme("Bu bilgisayarda yazdırılmasın", Tarz.Duz, (s, e) => { kapat = true; f.Close(); }) { Boy = 14 }, 20, 274, 400, 34);
         f.ShowDialog(); if (t.Text.Trim() != "") yeni = t.Text.Trim();
@@ -136,7 +162,7 @@ public partial class Pencere {
   async Task OrtakDegis() {
     var h = ben; bool ac = !buOrtak; string ad = null;
     if (ac) {
-      if (!Sor("Uçur hesabı olan herkes, sana sormadan bu bilgisayarın yazıcısından kâğıt bastırabilecek.\n\nYalnızca yazdırırlar: dosyalarını görmezler, bilgisayara dosya bırakamazlar. Okuldaki ortak bilgisayarlar için uygundur.\n\nAçılsın mı?")) return;
+      if (!Sor("Okulundaki Uçur kullanan herkes, sana sormadan bu bilgisayarın yazıcısından kâğıt bastırabilecek.\n\nYalnızca yazdırırlar: dosyalarını görmezler, bilgisayara dosya bırakamazlar. Okuldaki ortak bilgisayarlar için uygundur.\n\nAçılsın mı?")) return;
       ad = AdSor("Yazdıranların göreceği ad", Environment.MachineName); if (ad == null) return;
     }
     await Yap(async x => { if (ad != null) await api.CihazAd(x, x.cihaz, ad); await api.CihazOrtak(x, ac); if (x == ben) buOrtak = ac; }, ac ? "Açıldı, listede “" + ad + "” diye görünür." : "Kapandı, artık yalnızca sen yazdırırsın.");
