@@ -11,7 +11,7 @@ using System.Web.Script.Serialization;
 
 namespace Ucur {
 public static class Guncelle {
-  public const int Surum = 6;
+  public const int Surum = 7;
   public static string Bilgi = "https://nbmkpvgjmxjdsjqdzsor.supabase.co/functions/v1/surum", Kaynak = "https://github.com/kucukisler/ucur/raw/", Acik = "t-bmhP7ljQKow8Mq-dU4L1g8ahtEh85vh2idZ-03Q5HeNO3V_EJe3yUyQ_NMTTbMOWgybtoiE61oNqCDK1DauVcWB2udAh3HvKQVeCrivoV_2hNJs1ArwZ9Nc0d74KGzPqQaIPKyujnORkvbpsrEKDpEgwP4ZdGCXB8aTBAi6nCm_429HfjH0eW7xmYV2JEsjktdlguyTPqkSPPR4zu51Yq5c2PyH9p6owhAloY9WLKjJ5O2P9FRlC7Gcd7bshnxyXodbL0JrjEQFCk2LWsdK-7vYJLN4nDjwb_rAAS_Bk-aBNeEKD-BwuFLNczYrMeP3H3F2ddHfwbKRcgO2LBXAQ", Exe = System.Windows.Forms.Application.ExecutablePath;
   static readonly HttpClient Web = new HttpClient { Timeout = TimeSpan.FromMinutes(5) };
   static byte[] Coz(string s) { s = s.Replace('-', '+').Replace('_', '/'); return Convert.FromBase64String(s.PadRight((s.Length + 3) / 4 * 4, '=')); }

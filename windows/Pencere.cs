@@ -19,7 +19,7 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("Uçur")]
 [assembly: AssemblyProduct("Uçur")]
-[assembly: AssemblyVersion("1.5.0.0")]
+[assembly: AssemblyVersion("1.6.0.0")]
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.6.1")]
 
 namespace Ucur {
@@ -86,17 +86,17 @@ public class Yuzey : Panel { public Action<Graphics> Ciz; public Yuzey() { SetSt
 
 public class Ayar {
   public static string Klasor = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Ucur"), Uc = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "Uçur");
-  public List<Hesap> hesaplar = new List<Hesap>(); public string secili, yazici; static readonly object K = new object();
+  public List<Hesap> hesaplar = new List<Hesap>(); public string secili, yazici; public bool sessiz; static readonly object K = new object();
   static string Yol { get { return Path.Combine(Klasor, "hesaplar.dat"); } }
   public static Ayar Oku() {
     var a = new Ayar();
     try {
       var d = (Dictionary<string, object>)new JavaScriptSerializer().DeserializeObject(Encoding.UTF8.GetString(ProtectedData.Unprotect(File.ReadAllBytes(Yol), null, DataProtectionScope.CurrentUser)));
-      a.hesaplar = ((object[])d["hesaplar"]).Cast<Dictionary<string, object>>().Select(Hesap.Oku).ToList(); a.secili = (string)d["secili"]; a.yazici = (string)d["yazici"];
+      a.hesaplar = ((object[])d["hesaplar"]).Cast<Dictionary<string, object>>().Select(Hesap.Oku).ToList(); a.secili = (string)d["secili"]; a.yazici = (string)d["yazici"]; a.sessiz = d.ContainsKey("sessiz") && d["sessiz"] is bool && (bool)d["sessiz"];
     } catch (Exception) { /* ilk açılış ya da başka kullanıcının kaydı */ }
     return a;
   }
-  public void Yaz() { lock (K) { Directory.CreateDirectory(Klasor); var b = ProtectedData.Protect(Encoding.UTF8.GetBytes(new JavaScriptSerializer().Serialize(new Dictionary<string, object> { { "hesaplar", hesaplar.ToArray().Select(h => h.Yaz()).ToArray() }, { "secili", secili }, { "yazici", yazici } })), null, DataProtectionScope.CurrentUser); var g = Yol + ".yeni"; File.WriteAllBytes(g, b); if (File.Exists(Yol)) File.Replace(g, Yol, null); else File.Move(g, Yol); } }
+  public void Yaz() { lock (K) { Directory.CreateDirectory(Klasor); var b = ProtectedData.Protect(Encoding.UTF8.GetBytes(new JavaScriptSerializer().Serialize(new Dictionary<string, object> { { "hesaplar", hesaplar.ToArray().Select(h => h.Yaz()).ToArray() }, { "secili", secili }, { "yazici", yazici }, { "sessiz", sessiz } })), null, DataProtectionScope.CurrentUser); var g = Yol + ".yeni"; File.WriteAllBytes(g, b); if (File.Exists(Yol)) File.Replace(g, Yol, null); else File.Move(g, Yol); } }
 }
 
 public static class Dosyalar {
@@ -113,6 +113,18 @@ public static class Dosyalar {
   public static void Isaretle(string yol) { try { using (var h = CreateFileW(yol + ":Zone.Identifier", 0x40000000, 0, IntPtr.Zero, 2, 0x80, IntPtr.Zero)) if (!h.IsInvalid) using (var f = new FileStream(h, FileAccess.Write)) { var b = Encoding.ASCII.GetBytes("[ZoneTransfer]\r\nZoneId=3\r\n"); f.Write(b, 0, b.Length); } } catch (Exception) { } }
 }
 
+public static class Sesler {
+  static System.Media.SoundPlayer c; static DateTime son;
+  // Peş peşe inen dosyalarda ses üst üste binmez.
+  public static void Cal(bool acik) { if (!acik || (DateTime.UtcNow - son).TotalSeconds < 2) return; son = DateTime.UtcNow; try { if (c == null) { c = new System.Media.SoundPlayer(new MemoryStream(Gor.Kaynak("ucus.wav"))); c.Load(); } c.Play(); } catch (Exception e) { Trace.WriteLine(e); } }
+  [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)] class Veri { public int boy = Marshal.SizeOf(typeof(Veri)); public IntPtr pencere; public int kimlik, bayrak = 0x10, ileti; public IntPtr simge; [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string ipucu; public int durum, maske; [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 256)] public string metin; public int sure = 5000; [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 64)] public string baslik; public int tur = 0x10; }
+  [DllImport("shell32.dll", CharSet = CharSet.Unicode)] static extern bool Shell_NotifyIconW(int is_, Veri v);
+  static string Kes(string s, int n) { return s.Length > n ? s.Substring(0, n) : s; }
+  // NotifyIcon sessiz haber veremiyor; aynı simge üzerinden Windows'a doğrudan söylenir. Olmazsa olağan haber gösterilir.
+  public static bool SessizBalon(NotifyIcon t, string b, string m) {
+    try { const BindingFlags F = BindingFlags.NonPublic | BindingFlags.Instance; var p = (NativeWindow)typeof(NotifyIcon).GetField("window", F).GetValue(t); if (p.Handle == IntPtr.Zero) return false; return Shell_NotifyIconW(1, new Veri { pencere = p.Handle, kimlik = (int)typeof(NotifyIcon).GetField("id", F).GetValue(t), metin = Kes(m, 255), baslik = Kes(b, 63) }); } catch (Exception e) { Trace.WriteLine(e); return false; }
+  }
+}
 public class Satir { public Tercih Ayar; public string Yazici, Ad, Alt, Yol; public Gelen Bekleyen; }
 
 public class Pencere : Form {
@@ -139,7 +151,8 @@ public class Pencere : Form {
   protected override void SetVisibleCore(bool v) { if (arka && !girise && !gosterildi) { base.SetVisibleCore(false); return; } base.SetVisibleCore(v); }
   bool gosterildi; public void Goster() { gosterildi = true; Show(); if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal; Activate(); }
   protected override void OnFormClosing(FormClosingEventArgs e) { if (!cik && e.CloseReason == CloseReason.UserClosing && ben != null) { e.Cancel = true; Hide(); Balon("Uçur arkada çalışıyor", "Dosyalar inmeye devam eder. Simgesi saatin yanında.", null); return; } tepsi.Visible = false; base.OnFormClosing(e); }
-  void Balon(string b, string m, string yol) { balonYol = yol; tepsi.ShowBalloonTip(5000, b, m, ToolTipIcon.None); }
+  // Dosya haberlerinde Windows'un sesi yerine Uçur'un sesi çalar; ses kapalıysa haber sessiz görünür.
+  void Balon(string b, string m, string yol, bool dosya = false) { balonYol = yol; if (dosya) { Sesler.Cal(!ayar.sessiz); if (Sesler.SessizBalon(tepsi, b, m)) return; } tepsi.ShowBalloonTip(5000, b, m, ToolTipIcon.None); }
   static void Ac(string yol) { try { Process.Start(new ProcessStartInfo(yol) { UseShellExecute = true }); } catch (Exception) { MessageBox.Show("Bu dosyayı açacak program bulunamadı.", "Uçur"); } }
   static void KlasorAc() { Directory.CreateDirectory(Ayar.Uc); Ac(Ayar.Uc); }
   static void KlasordeGoster(string yol) { Process.Start("explorer.exe", "/select,\"" + yol + "\""); }
@@ -218,6 +231,7 @@ public class Pencere : Form {
     var m = new ContextMenuStrip(); if (hazir) m.Items.Add("Yeni sürüme geç", null, (s, e) => YenidenAc(true)); else if (yeniSurum) m.Items.Add("Yeni sürümü indir", null, (s, e) => Ac("https://github.com/kucukisler/ucur/raw/main/Ucur.exe")); foreach (var h in ayar.hesaplar) { var k = h; m.Items.Add(new ToolStripMenuItem("@" + k.ad, null, (s, e) => Sec(k)) { Checked = k == ben, Enabled = !mesgul }); }
     m.Items.Add("Başka hesap ekle", null, (s, e) => { girise = true; hesapAc = false; durum = ""; Yerlestir(); }); m.Items.Add(new ToolStripSeparator());
     var y = new ToolStripMenuItem("Yazıcı"); var sec = Yazici.Secili(ayar.yazici); y.DropDownItems.Add(new ToolStripMenuItem("Windows’un varsayılanı", null, (s, e) => { ayar.yazici = null; ayar.Yaz(); }) { Checked = ayar.yazici == null }); foreach (var a in Yazici.Liste()) { var b = a; y.DropDownItems.Add(new ToolStripMenuItem(b, null, (s, e) => { ayar.yazici = b; ayar.Yaz(); }) { Checked = ayar.yazici == b }); } m.Items.Add(y);
+    m.Items.Add(new ToolStripMenuItem("Dosya gelince ses çalsın", null, (s, e) => { ayar.sessiz = !ayar.sessiz; ayar.Yaz(); Sesler.Cal(!ayar.sessiz); }) { Checked = !ayar.sessiz });
     m.Items.Add(new ToolStripMenuItem("Windows açılınca başlasın", null, (s, e) => Baslangic(!Basliyor())) { Checked = Basliyor() }); m.Items.Add(new ToolStripSeparator());
     m.Items.Add("@" + ben.ad + " hesabından çık", null, async (s, e) => { var h = ben; try { await api.CihazSil(h); } catch (Hata x) { if (x.Kod != "giris_gerekli") { durum = Mesaj(x); Yerlestir(); return; } } ayar.hesaplar.Remove(h); ben = null; if (ayar.hesaplar.Count > 0) Sec(ayar.hesaplar[0]); else { ayar.secili = null; ayar.Yaz(); Yerlestir(); } });
     return m;
@@ -277,7 +291,7 @@ public class Pencere : Form {
         try {
           if (h == ben) { var k = await api.Kisiler(h); if (!k.SequenceEqual(kisiler) && h == ben) { kisiler = k; if (!mesgul && !girise) Yerlestir(); } }
           var l = await api.Gelenler(h); List<Gelen> eski; bekleyen.TryGetValue(h.ad, out eski); var bk = l.Where(g => !g.onay && !g.bozuk).ToList();
-          if (!bk.Select(g => g.id).SequenceEqual((eski ?? new List<Gelen>()).Select(g => g.id))) { var yeni = bk.FirstOrDefault(g => eski == null || eski.All(x => x.id != g.id)); bekleyen[h.ad] = bk; if (yeni != null) Balon("@" + yeni.kimden + " sana dosya gönderdi", "İlk kez gönderiyor. Kabul etmek için tıkla.", null); if (h == ben && !mesgul && !girise) Yerlestir(); }
+          if (!bk.Select(g => g.id).SequenceEqual((eski ?? new List<Gelen>()).Select(g => g.id))) { var yeni = bk.FirstOrDefault(g => eski == null || eski.All(x => x.id != g.id)); bekleyen[h.ad] = bk; if (yeni != null) Balon("@" + yeni.kimden + " sana dosya gönderdi", "İlk kez gönderiyor. Kabul etmek için tıkla.", null, true); if (h == ben && !mesgul && !girise) Yerlestir(); }
           foreach (var g in l.Where(x => x.onay && !x.bozuk && !biten.Contains(x.id)).Reverse()) { int d; hatali.TryGetValue(g.id, out d); if (d >= 5) continue; try { await Al(h, g); } catch (Hata e) { if (e.Kod == "baglanti" || e.Kod == "giris_gerekli") throw; hatali[g.id] = d + 1; } }
           if (h == ben && durum == H["baglanti"]) { durum = ""; if (!mesgul && !girise) Yerlestir(); }
         } catch (Hata e) {
@@ -294,7 +308,7 @@ public class Pencere : Form {
     biten.Add(g.id); await api.Alindi(h, g); var kim = g.kendim ? (g.cihaz == null ? "Kendinden" : g.cihaz) : "@" + g.kimden; string ek = "";
     if (yaz) { if (await Bas(yol, false, g.ayar, g.yazici)) { ek = ", yazdırıldı"; if (!tut) { if (Yazici.Dogrudan(yol)) try { File.Delete(yol); } catch (IOException) { } Temizle(); } } else { ek = ", yazdırılamadı"; if (!tut) { var y = Dosyalar.BosYol(Ayar.Uc, ad); File.Move(yol, y); yol = y; tut = true; } } }
     if (tut) { List<Satir> s; if (!son.TryGetValue(h.ad, out s)) son[h.ad] = s = new List<Satir>(); s.Insert(0, new Satir { Ad = Path.GetFileName(yol), Alt = kim + ", " + DateTime.Now.ToString("HH.mm") + ek, Yol = yol, Ayar = g.kendim ? g.ayar : null, Yazici = g.kendim ? g.yazici : null }); if (s.Count > 3) s.RemoveAt(3); }
-    Balon(ek == ", yazdırıldı" ? "Yazıcıya gitti" : ek != "" ? "Yazdırılamadı, klasöre kaydedildi" : "Dosya indi", Path.GetFileName(yol) + (ek != "" && sonYazdirma != "" ? "\n" + sonYazdirma : ""), tut ? yol : null); if (h == ben && !mesgul && !girise) Yerlestir();
+    Balon(ek == ", yazdırıldı" ? "Yazıcıya gitti" : ek != "" ? "Yazdırılamadı, klasöre kaydedildi" : "Dosya indi", Path.GetFileName(yol) + (ek != "" && sonYazdirma != "" ? "\n" + sonYazdirma : ""), tut ? yol : null, true); if (h == ben && !mesgul && !girise) Yerlestir();
   }
 }
 
@@ -310,7 +324,7 @@ static class Program {
   static bool soylendi;
   static void Soyle(object e) {
     if (soylendi) return; soylendi = true; string net = "?"; try { using (var k = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\Full")) net = k.GetValue("Version") + " / " + k.GetValue("Release"); } catch (Exception) { }
-    var m = "Uçur 1.5\nWindows: " + Environment.OSVersion.Version + (Environment.Is64BitOperatingSystem ? " 64 bit" : " 32 bit") + "\n.NET: " + net + "\n\n" + e; if (m.Length > 1500) m = m.Substring(0, 1500);
+    var m = "Uçur 1.6\nWindows: " + Environment.OSVersion.Version + (Environment.Is64BitOperatingSystem ? " 64 bit" : " 32 bit") + "\n.NET: " + net + "\n\n" + e; if (m.Length > 1500) m = m.Substring(0, 1500);
     try { Directory.CreateDirectory(Ayar.Klasor); File.WriteAllText(Path.Combine(Ayar.Klasor, "hata.txt"), m); } catch (Exception) { }
     MessageBox.Show("Uçur açılamadı. Bu pencerenin görüntüsünü alıp gönder.\n\n" + m, "Uçur", MessageBoxButtons.OK, MessageBoxIcon.Error);
   }

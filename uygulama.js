@@ -139,7 +139,7 @@ ${S.kisiler.length ? '<button class="link" data-is="git" data-d="kisiler">Arkada
   hesaplar: () => { const [l, alt] = sayfala(S.hesaplar, innerHeight > 700 ? 3 : 2);
     return ust(false) + kart('Hesaplar', l.map((h) => { const n = gelenler(h).length; return `<button class="kisi" data-is="gec" data-d="${e_(h.ad)}" aria-pressed="${h === S.ben}">${yuz(h.ad)}<span style="flex:1">${e_(h.ad)}</span>${n ? `<span class="sayi">${n}</span>` : ''}</button>`; }).join('') + alt + `<button class="kisi" data-is="ekle">${ARTI}<span>Başka hesap ekle</span></button>
 <div class="iki"><button class="d" data-is="arkadaslar">Arkadaşlar</button><button class="d" data-is="giden">Gönderdiklerim</button><button class="d" data-is="cihazlar">Cihazlarım</button>${bildirimOlur() ? `<button class="d" data-is="bildirim">${S.bildirim ? 'Bildirimi kapat' : 'Bildirimi aç'}</button>` : S.kurIstem ? '<button class="d" data-is="kur">Ana ekrana ekle</button>' : `<button class="d" data-is="cik">Çıkış yap</button>`}</div>
-${S.kurIstem && bildirimOlur() ? '<button class="d t" data-is="kur">Ana ekrana ekle</button>' : ''}${uyari()}${bildirimOlur() || S.kurIstem ? `<button class="link" data-is="cik">@${e_(S.ben.ad)} hesabından çık</button>` : ''}`, geri('gonder')); },
+${S.kurIstem && bildirimOlur() ? '<button class="d t" data-is="kur">Ana ekrana ekle</button>' : ''}${uyari()}<button class="link" data-is="ses">${sesAcik() ? 'Uçur’un sesini kapat' : 'Uçur’un sesini aç'}</button>${bildirimOlur() || S.kurIstem ? `<button class="link" data-is="cik">@${e_(S.ben.ad)} hesabından çık</button>` : ''}`, geri('gonder')); },
   cihazlar: () => { const o = S.yeni || S.ben, [l, alt] = sayfala(S.cihazlar || [], 4);
     return ust(false) + kart('Cihazlarım', (S.cihazlar ? `<div class="liste">${l.map((c) => { const ic = `${simge(c.tur === 'telefon' ? TEL : PC)}<span class="iki3"><span>${e_(c.ad)}</span><small>${c.id === o.cihaz ? 'Bu cihaz' : gunYaz(c.son)}${c.yazicilar?.length ? `, ${c.yazicilar.length} yazıcı` : ''}</small></span>`; return S.yeni ? `<div class="kisi">${ic}<button class="d m" data-is="cihazSil" data-d="${c.id}">Çıkar</button></div>` : `<button class="kisi" data-is="cihazAc" data-d="${c.id}">${ic}<span class="kucuk">Düzenle</span></button>`; }).join('')}</div>` : '<p>Yükleniyor…</p>') + alt + (S.yeni ? '' : `<button class="d t" data-is="tercih" data-d="cihazlar">Yazdırma tercihi</button>${IOS ? '<button class="d t" data-is="kestirme">iPhone kestirmesi</button>' : ''}<button class="link" data-is="git" data-d="yeniKod">Yeni kurtarma kodu al</button>`) + uyari(), S.yeni ? '' : geri('hesaplar')); },
 };
@@ -171,6 +171,13 @@ async function dustu(o, e, gelenden) {
   git('giris', { mod: 'gir', form: { ad: o.ad, sifre: '' } }); S.uyari = HATA.giris_gerekli; ciz(); return true;
 }
 let tazeleniyor, tekrar;
+// Ses yalnızca Uçur ekrandayken çalar. Tarayıcı ilk dokunuştan önce sese izin vermez.
+let sesOrt, sesVeri, gorundu = Date.now(); const duyulan = {};
+const sesAcik = () => hafiza.oku('ses') !== 'kapali';
+const sesHazirla = () => { try { if (!sesAcik()) return; sesOrt ??= new AudioContext(); if (sesOrt.state !== 'running') sesOrt.resume().catch(() => {}); sesVeri ??= fetch('ucus.mp3').then((c) => c.arrayBuffer()).then((b) => sesOrt.decodeAudioData(b)).catch(() => { sesVeri = null; }); } catch { /* ses yok */ } };
+async function sesCal() { const v = await sesVeri; if (!v || !sesAcik() || document.hidden || sesOrt.state !== 'running') return; const k = sesOrt.createBufferSource(); k.buffer = v; k.connect(sesOrt.destination); k.start(); }
+// Uygulama arkadayken gelen dosyanın bildirimi zaten duyuldu; öne gelince bir daha çalmaz.
+const yeniDuy = (o, l) => { const e = duyulan[o.ad]; duyulan[o.ad] = new Set(l.map((g) => g.id)); return !!e && Date.now() - gorundu > 3000 && l.some((g) => !e.has(g.id)); };
 function tazele(hepsi = true) {
   if (tazeleniyor) { tekrar = true; return tazeleniyor; }
   return tazeleniyor = (async () => {
@@ -178,7 +185,7 @@ function tazele(hepsi = true) {
     await Promise.all(S.hesaplar.filter((h) => hepsi || h === S.ben).map(async (o) => {
       try {
         const [g, k] = await Promise.all([api.gelenler(o), o === S.ben ? api.kisiler(o) : null]);
-        S.gelen[o.ad] = g; if (k && o === S.ben) { S.kisiler = k; ekranSakla(); }
+        S.gelen[o.ad] = g; if (yeniDuy(o, g)) sesCal(); if (k && o === S.ben) { S.kisiler = k; ekranSakla(); }
       } catch (e) { await dustu(o, e, true); }
     }));
     if (!S.mesgul && ['gonder', 'gelen', 'hesaplar'].includes(S.ekran) && once !== JSON.stringify([S.gelen, S.kisiler], (k, v) => k === 'h' ? 0 : v)) ciz();
@@ -359,6 +366,7 @@ const IS = {
     if (S.hesaplar[0]) gec(S.hesaplar[0]); else { S.ben = null; git('giris', { mod: 'gir' }); }
   },
   bildirim: bildirimDegis,
+  ses() { hafiza.yaz('ses', sesAcik() ? 'kapali' : ''); ciz(); if (sesAcik()) { sesHazirla(); setTimeout(sesCal, 300); } },
   async kur() { const p = S.kurIstem; S.kurIstem = null; if (p) { p.prompt(); await p.userChoice; } git('gonder'); },
   kurGec() { hafiza.yaz('kurgec', '1'); if (S.ben) gec(S.ben); else git('giris', { mod: 'ac' }); },
 };
@@ -384,7 +392,8 @@ document.addEventListener('dragover', (e) => e.preventDefault());
 document.addEventListener('drop', (e) => { e.preventDefault(); if (S.ben && !S.mesgul && e.dataTransfer.files.length) { dosyaKoy(e.dataTransfer.files); git('gonder'); } });
 addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); S.kurIstem = e; if (S.ekran === 'hesaplar') ciz(); });
 addEventListener('appinstalled', () => { S.kurIstem = null; });
-document.addEventListener('visibilitychange', () => { if (!document.hidden) tazele(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { gorundu = Date.now(); tazele(); } });
+document.addEventListener('click', sesHazirla);
 setInterval(() => { if (!document.hidden && !S.mesgul) tazele(); }, 20000);
 
 (async () => {
