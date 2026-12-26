@@ -129,7 +129,7 @@ public class Satir { public Tercih Ayar; public string Yazici, Ad, Alt, Yol; pub
 
 public partial class Pencere : Form {
   static readonly Dictionary<string, string> H = new Dictionary<string, string> { { "ad_alinmis", "Bu ad alınmış, başka bir ad dene." }, { "ad_gecersiz", "Ad 3-20 harf, rakam ya da nokta olsun." }, { "sifre_kisa", "Şifre en az 8 karakter olsun." }, { "sifre_zayif", "Bu şifre çok kolay, başkasını dene." }, { "baglanti", "İnternete bağlanılamadı." }, { "yanlis_sifre", "Kullanıcı adı ya da şifre yanlış." }, { "cok_deneme", "Çok fazla deneme oldu, biraz bekle." }, { "cihaz_siniri", "Bu hesapta 10 cihaz var. Telefondan birini çıkar." }, { "giris_gerekli", "Oturumun kapanmış, yeniden gir." }, { "kisi_yok", "Bu adda biri yok." }, { "cihaz_yok", "Bu kişi henüz hiçbir cihazda oturum açmamış." }, { "baska_cihaz_yok", "Önce telefonunda da Uçur’a gir." }, { "buyuk", "Dosya 50 MB’tan büyük." }, { "bos", "Dosya boş." }, { "gonderilemedi", "Bu kişiye dosya gönderemiyorsun." }, { "onay_bekliyor", "Bu kişi seni henüz kabul etmedi." }, { "cok_hizli", "Saatte en çok 60 dosya gidebilir." }, { "alan_dolu", "Uçur şu an dolu, sonra dene." }, { "alan_dolu_kisi", "Alınmayı bekleyen dosyaların çok yer tutuyor." },
-    { "hedef_yok", "Seçtiğin cihaz artık hesabında değil. Başka birini seç." }, { "yazici_degismis", "Telefonda seçtiğin yazıcı bu bilgisayarda yok." }, { "yazici_yok", "Yazıcı bulunamadı." }, { "yazici_sanal", "Seçili yazıcı kâğıda basmıyor." }, { "tur_yazdirilmaz", "Bu tür dosya yazdırılamıyor." }, { "program_yok", "Bu dosyayı yazdıracak program yok." }, { "ofis_takildi", "Office yanıt vermedi. Dosyayı açıp bak." }, { "yazdirilamadi", "Yazdırılamadı." }, { "bozuk", "Dosya açılamadı." } };
+    { "sifre_ayni", "Yeni şifre eskisiyle aynı." }, { "hedef_yok", "Seçtiğin cihaz artık hesabında değil. Başka birini seç." }, { "yazici_degismis", "Telefonda seçtiğin yazıcı bu bilgisayarda yok." }, { "yazici_yok", "Yazıcı bulunamadı." }, { "yazici_sanal", "Seçili yazıcı kâğıda basmıyor." }, { "tur_yazdirilmaz", "Bu tür dosya yazdırılamıyor." }, { "program_yok", "Bu dosyayı yazdıracak program yok." }, { "ofis_takildi", "Office yanıt vermedi. Dosyayı açıp bak." }, { "yazdirilamadi", "Yazdırılamadı." }, { "bozuk", "Dosya açılamadı." } };
   static string Mesaj(Exception e) { var k = e as Hata; string s; return k != null && H.TryGetValue(k.Kod, out s) ? s : e is UnauthorizedAccessException ? "Dosyaya erişilemedi." : "Bir sorun çıktı, yeniden dene."; }
   public static Func<Sunucu> SunucuUret = () => new Sunucu();
   readonly Sunucu api = SunucuUret(); readonly Ayar ayar = Ayar.Oku(); readonly NotifyIcon tepsi = new NotifyIcon(); readonly System.Windows.Forms.Timer zaman = new System.Windows.Forms.Timer { Interval = 20000 };
@@ -181,7 +181,7 @@ public partial class Pencere : Form {
           if (a.Length < 3 || a.Length > 20 || !System.Text.RegularExpressions.Regex.IsMatch(a, "^[a-z0-9]+([._][a-z0-9]+)*$")) throw new Hata("ad_gecersiz"); if (p.Length < 8) throw new Hata("sifre_kisa");
           var kod = await api.HesapAc(a, p); hesapAc = false; KodGoster(a, kod); // hesap açıldı: giriş olmasa da kod kaybolmaz
         }
-        var h = await api.Gir(a, p, "Windows: " + (Environment.MachineName.Length > 28 ? Environment.MachineName.Substring(0, 28) : Environment.MachineName)); bool ilk = ayar.hesaplar.Count == 0;
+        var h = await api.Gir(a, p, "Windows: " + (Environment.MachineName.Length > 28 ? Environment.MachineName.Substring(0, 28) : Environment.MachineName), ayar.hesaplar.FirstOrDefault(x => x.ad == a)); bool ilk = ayar.hesaplar.Count == 0;
         ayar.hesaplar.RemoveAll(x => x.ad == a); ayar.hesaplar.Add(h); Sec(h); if (ilk) { Baslangic(true); Directory.CreateDirectory(Ayar.Uc); }
       } catch (Exception x) { uyari = Mesaj(x); gir.Enabled = true; if (!hesapAc) etiket = "Giriş yap"; gir.Text = etiket; k.Invalidate(); }
     }); Koy(k, gir, 18, 250, 314, 46); AcceptButton = gir;
@@ -189,10 +189,10 @@ public partial class Pencere : Form {
     Koy(k, new Dugme(hesapAc ? "Hesabım var, giriş yap" : "Hesabım yok, hesap aç", Tarz.Duz, (s, e) => { hesapAc = !hesapAc; durum = ""; Yerlestir(); }) { Boy = 14 }, 18, 310, 314, 40); ActiveControl = ad;
   }
   bool hesapAc;
-  void KodGoster(string ad, string kod) {
+  void KodGoster(string ad, string kod, string baslik = null) {
     using (var f = new Form { Text = "Kurtarma kodu", FormBorderStyle = FormBorderStyle.FixedDialog, ControlBox = false, ShowInTaskbar = false, StartPosition = FormStartPosition.CenterParent, BackColor = Color.White, AutoScaleMode = AutoScaleMode.None, ClientSize = new Size(Gor.P(400), Gor.P(270)) }) {
       var z = new Yuzey { BackColor = Color.White, Dock = DockStyle.Fill }; f.Controls.Add(z);
-      z.Ciz = g => { Gor.Yaz(g, "@" + ad + " hesabı açıldı", Gor.Yazi(20, true), Gor.Mor, R(20, 18, 360, 28)); Gor.Yaz(g, "Şifre unutulursa bu kodla yenisi konur.", Gor.Yazi(14), Gor.Mor, R(20, 54, 360, 22)); Gor.Yaz(g, "Bir yere yaz, bir daha gösterilmez.", Gor.Yazi(14, true), Gor.Mor, R(20, 76, 360, 22)); Gor.Kutu(g, R(20, 112, 360, 62), 14, Gor.Sat); };
+      z.Ciz = g => { Gor.Yaz(g, baslik ?? "@" + ad + " hesabı açıldı", Gor.Yazi(20, true), Gor.Mor, R(20, 18, 360, 28)); Gor.Yaz(g, "Şifre unutulursa bu kodla yenisi konur.", Gor.Yazi(14), Gor.Mor, R(20, 54, 360, 22)); Gor.Yaz(g, "Bir yere yaz, bir daha gösterilmez.", Gor.Yazi(14, true), Gor.Mor, R(20, 76, 360, 22)); Gor.Kutu(g, R(20, 112, 360, 62), 14, Gor.Sat); };
       Koy(z, new TextBox { Text = kod, ReadOnly = true, BorderStyle = BorderStyle.None, BackColor = Gor.Sat, ForeColor = Gor.Mor, TextAlign = HorizontalAlignment.Center, Font = Gor.Yazi(21, true), AccessibleName = "Kurtarma kodu", TabStop = false }, 28, 129, 344, 30);
       Koy(z, new Dugme("Kopyala", Tarz.Beyaz, (s, e) => { try { Clipboard.SetText("Uçur, @" + ad + " kurtarma kodu: " + kod); ((Control)s).Text = "Kopyalandı"; } catch (Exception) { } }), 20, 200, 174, 46); Koy(z, new Dugme("Yazdım", Tarz.Kirmizi, (s, e) => f.Close()), 206, 200, 174, 46);
       f.ShowDialog(this);

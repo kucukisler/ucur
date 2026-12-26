@@ -43,14 +43,15 @@ public partial class Pencere {
   void HesapSayfasi() {
     AcceptButton = null; Koy(this, new Dugme("Geri", Tarz.Duz, (s, e) => { hesabim = false; durum = ""; cihazAn = DateTime.MinValue; Yerlestir(); Tazele(); }) { BackColor = Gor.Sari }, 764, 14, 72, 44);
     var hs = ayar.hesaplar; int hson = Math.Max(0, (hs.Count - 1) / 2); hesapSayfa = Math.Min(hesapSayfa, hson); var bu = hs.Skip(hesapSayfa * 2).Take(2).ToList();
-    var sol = Kart(24, 70, 397, 418, g => { Gor.Yaz(g, "Hesabım", Gor.Yazi(18, true), Gor.Mor, R(20, 18, 200, 28)); Gor.Yaz(g, "Bu bilgisayar", Gor.Yazi(14, true), Gor.Mor, R(20, 236, 200, 22)); });
+    var sol = Kart(24, 70, 397, 418, g => { Gor.Yaz(g, "Hesabım", Gor.Yazi(18, true), Gor.Mor, R(20, 18, 200, 28)); Gor.Yaz(g, "Ayarlar", Gor.Yazi(14, true), Gor.Mor, R(20, 226, 200, 20)); });
     if (hson > 0) Koy(sol, new Dugme("Diğer hesaplar", Tarz.Duz, (s, e) => { hesapSayfa = hesapSayfa < hson ? hesapSayfa + 1 : 0; Yerlestir(); }) { Boy = 14 }, 257, 14, 120, 36);
     for (int i = 0; i < bu.Count; i++) { var h = bu[i]; Koy(sol, new Dugme("@" + h.ad, Tarz.Kisi, (s, e) => { if (h == ben) return; Sec(h); HesabimAc(); }) { Yuz = h.ad, Secili = h == ben, Enabled = !hesapIs }, 20, 56 + i * 58, 357, 50); }
     Koy(sol, new Dugme("Başka hesap ekle", Tarz.Kisi, (s, e) => { hesabim = false; girise = true; hesapAc = false; durum = ""; Yerlestir(); }) { Yuz = "+" }, 20, 56 + bu.Count * 58, 357, 50);
-    var yz = new Dugme("Yazıcı: " + (ayar.yazici ?? "Windows’un varsayılanı"), Tarz.Beyaz, null) { Boy = 14 }; yz.Click += (s, e) => Asagi(yz, YaziciMenu()); Koy(sol, yz, 20, 262, 357, 40);
-    Koy(sol, new Dugme(ayar.sessiz ? "Ses: kapalı" : "Ses: açık", Tarz.Beyaz, (s, e) => { ayar.sessiz = !ayar.sessiz; ayar.Yaz(); Sesler.Cal(!ayar.sessiz); Yerlestir(); }) { Boy = 14 }, 20, 310, 140, 40);
-    Koy(sol, new Dugme("Windows’la açılsın: " + (Basliyor() ? "evet" : "hayır"), Tarz.Beyaz, (s, e) => { Baslangic(!Basliyor()); Yerlestir(); }) { Boy = 14 }, 168, 310, 209, 40);
-    Koy(sol, new Dugme("@" + ben.ad + " hesabından çık", Tarz.Duz, async (s, e) => { if (Sor("@" + ben.ad + " bu bilgisayardan çıksın mı?\n\nBu bilgisayara artık dosyası inmez.")) await Cik(); }) { Boy = 14, Enabled = !hesapIs && !mesgul }, 20, 364, 357, 36);
+    var yz = new Dugme("Yazıcı: " + (ayar.yazici ?? "Windows’un varsayılanı"), Tarz.Beyaz, null) { Boy = 14 }; yz.Click += (s, e) => Asagi(yz, YaziciMenu()); Koy(sol, yz, 20, 292, 357, 36);
+    Koy(sol, new Dugme("Şifre değiştir", Tarz.Beyaz, (s, e) => SifreSor(false)) { Boy = 14, Enabled = !hesapIs }, 20, 250, 174, 36); Koy(sol, new Dugme("Kurtarma kodu al", Tarz.Beyaz, (s, e) => SifreSor(true)) { Boy = 14, Enabled = !hesapIs }, 203, 250, 174, 36);
+    Koy(sol, new Dugme(ayar.sessiz ? "Ses: kapalı" : "Ses: açık", Tarz.Beyaz, (s, e) => { ayar.sessiz = !ayar.sessiz; ayar.Yaz(); Sesler.Cal(!ayar.sessiz); Yerlestir(); }) { Boy = 14 }, 20, 334, 140, 36);
+    Koy(sol, new Dugme("Windows’la açılsın: " + (Basliyor() ? "evet" : "hayır"), Tarz.Beyaz, (s, e) => { Baslangic(!Basliyor()); Yerlestir(); }) { Boy = 14 }, 168, 334, 209, 36);
+    Koy(sol, new Dugme("@" + ben.ad + " hesabından çık", Tarz.Duz, async (s, e) => { if (Sor("@" + ben.ad + " bu bilgisayardan çıksın mı?\n\nBu bilgisayara artık dosyası inmez.")) await Cik(); }) { Boy = 14, Enabled = !hesapIs && !mesgul }, 20, 376, 357, 32);
 
     int n = liste == null ? 0 : liste.Count, son_ = Math.Max(0, (n - 1) / 4); sayfa = Math.Min(sayfa, son_); var l = liste == null ? new List<Dictionary<string, object>>() : liste.Skip(sayfa * 4).Take(4).ToList();
     var bos = liste == null ? "Yükleniyor…" : n > 0 ? "" : sekme == 0 ? "Henüz arkadaşın yok." : sekme == 1 ? "Bekleyen dosyan yok." : "";
@@ -96,6 +97,22 @@ public partial class Pencere {
     if (yl.Count > 0) { var y = new ToolStripMenuItem("Telefondan yazdırınca"); var simdi = M(d, "yazici"); y.DropDownItems.Add(new ToolStripMenuItem("O bilgisayarda seçili olan yazıcı", null, async (s, e) => await Yap(h => api.CihazYazici(h, id, ""), "Yazıcı seçildi.")) { Checked = simdi == "" }); foreach (var k in yl) { var a = M(k, "ad"); y.DropDownItems.Add(new ToolStripMenuItem(a, null, async (s, e) => await Yap(h => api.CihazYazici(h, id, a), "Yazıcı seçildi.")) { Checked = simdi == a }); } m.Items.Add(y); }
     if (id != ben.cihaz) m.Items.Add("Hesabımdan çıkar", null, async (s, e) => { if (Sor(M(d, "ad") + " hesabından çıkarılsın mı?\n\nOraya artık dosya gitmez.")) await Yap(h => api.CihazCikar(h, id), "Cihaz çıkarıldı."); });
     return m;
+  }
+  // Kurtarma kodu almak ya da şifre değiştirmek için önce şimdiki şifre sorulur.
+  void SifreSor(bool kod) {
+    var h = ben; string u = "", yeniKod = null; int k = kod ? 0 : 82;
+    using (var f = new Form { Text = kod ? "Kurtarma kodu al" : "Şifre değiştir", FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false, MinimizeBox = false, ShowInTaskbar = false, StartPosition = FormStartPosition.CenterParent, BackColor = Color.White, AutoScaleMode = AutoScaleMode.None, ClientSize = new Size(Gor.P(380), Gor.P(222 + k)) }) {
+      var z = new Yuzey { BackColor = Color.White, Dock = DockStyle.Fill }; f.Controls.Add(z);
+      z.Ciz = g => { Gor.Yaz(g, "@" + h.ad + ", şimdiki şifren", Gor.Yazi(14), Gor.Mor, R(18, 14, 344, 22)); Gor.Kutu(g, R(18, 40, 344, 46), 12, Color.White, Gor.Cer); if (!kod) { Gor.Yaz(g, "Yeni şifren, en az 8 karakter", Gor.Yazi(14), Gor.Mor, R(18, 96, 344, 22)); Gor.Kutu(g, R(18, 122, 344, 46), 12, Color.White, Gor.Cer); } Gor.Yaz(g, u != "" ? u : kod ? "Yeni kod gelince eskisi geçersiz olur." : "Öteki cihazlarında yeniden girmen gerekir.", Gor.Yazi(13), u != "" ? Gor.Uyari : Gor.Sol, R(18, 98 + k, 344, 24)); };
+      Func<string, double, TextBox> T = (a, y) => { var t = new TextBox { BorderStyle = BorderStyle.None, Font = new Font("Segoe UI", 16 * Gor.O, GraphicsUnit.Pixel), UseSystemPasswordChar = true, AccessibleName = a }; Koy(z, t, 32, y, 250, 24); Koy(z, new Dugme("Göster", Tarz.Duz, (s, e) => { t.UseSystemPasswordChar = !t.UseSystemPasswordChar; ((Control)s).Text = t.UseSystemPasswordChar ? "Göster" : "Gizle"; }) { Boy = 13, TabStop = false }, 288, y - 8, 68, 38); return t; };
+      var bir = T("Şimdiki şifren", 52); var iki = kod ? null : T("Yeni şifren", 134); Dugme d = null;
+      d = new Dugme(kod ? "Kodu al" : "Değiştir", Tarz.Kirmizi, async (s, e) => {
+        if (bir.Text == "" || (!kod && iki.Text == "")) return; if (!kod && iki.Text.Length < 8) { u = H["sifre_kisa"]; z.Invalidate(); return; }
+        d.Enabled = false; u = ""; try { if (kod) yeniKod = await api.YeniKod(h.ad, bir.Text); else await api.SifreDegis(h, bir.Text, iki.Text); f.DialogResult = DialogResult.OK; } catch (Exception x) { u = x is Hata && ((Hata)x).Kod == "yanlis_sifre" ? "Şimdiki şifren yanlış." : Mesaj(x); d.Enabled = true; z.Invalidate(); }
+      }); Koy(z, d, 18, 140 + k, 344, 46); f.AcceptButton = d; f.FormClosing += (s, e) => { if (!d.Enabled && f.DialogResult != DialogResult.OK) e.Cancel = true; };
+      if (f.ShowDialog(this) != DialogResult.OK) return;
+    }
+    if (kod) KodGoster(h.ad, yeniKod, "Yeni kurtarma kodun"); else { not = "Şifren değişti."; Yerlestir(); }
   }
   string AdSor(string eski) {
     using (var f = new Form { Text = "Cihazın adı", FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false, MinimizeBox = false, ShowInTaskbar = false, StartPosition = FormStartPosition.CenterParent, BackColor = Color.White, AutoScaleMode = AutoScaleMode.None, ClientSize = new Size(Gor.P(340), Gor.P(164)) }) {

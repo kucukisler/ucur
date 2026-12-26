@@ -75,6 +75,11 @@ export function sunucu({ url, anahtar, al = (...a) => fetch(...a), xhr = globalT
         throw e.kod === 'invalid_credentials' ? hata('yanlis_sifre') : e;
       }
     },
+    // Eski şifre denetlenir, yenisi konur. Sunucu öteki cihazların oturumunu kapatır, bu cihaz açık kalır.
+    async sifreDegis(o, eski, yeni) {
+      await this.gir(o.ad, eski);
+      try { await iste('/auth/v1/user', { tok: await jeton(o), yontem: 'PUT', govde: { password: yeni } }); } catch (e) { throw e.kod === 'weak_password' ? hata('sifre_zayif') : e.kod === 'same_password' ? hata('sifre_ayni') : e; }
+    },
     async cihazEkle(o, tur, ad) {
       const c = await ciftUret(); o.cihaz = await rpc(o, 'cihaz_ekle', { p_tur: tur, p_ad: ad, p_anahtar: c.acik });
       o.gizli = c.gizli; o.tur = tur; await sakla(o); return o;

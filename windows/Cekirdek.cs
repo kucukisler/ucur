@@ -108,9 +108,17 @@ public class Sunucu {
   public static string AdDuzelt(string s) { s = s.Trim().TrimStart('@').ToLower(new System.Globalization.CultureInfo("tr-TR")); foreach (var c in new[] { "ıi", "şs", "ğg", "üu", "öo", "çc" }) s = s.Replace(c[0], c[1]); return s; }
   // Hesap açar, kurtarma kodunu döndürür.
   public async Task<string> HesapAc(string ad, string sifre) { var j = (Dictionary<string, object>)await Json("/functions/v1/kayit", null, new { ad, sifre }).ConfigureAwait(false); return S(j, "kod") ?? ""; }
-  public async Task<Hesap> Gir(string ad, string sifre, string cihazAdi) {
-    var h = new Hesap { ad = ad };
-    try { Yerles(h, await Json("/auth/v1/token?grant_type=password", null, new { email = ad + "@ucur.invalid", password = sifre }).ConfigureAwait(false)); } catch (Hata e) { if (e.Kod == "invalid_credentials") throw new Hata("yanlis_sifre"); throw; }
+  async Task Dogrula(Hesap h, string sifre) { try { Yerles(h, await Json("/auth/v1/token?grant_type=password", null, new { email = h.ad + "@ucur.invalid", password = sifre }).ConfigureAwait(false)); } catch (Hata e) { if (e.Kod == "invalid_credentials") throw new Hata("yanlis_sifre"); throw; } }
+  public async Task<string> YeniKod(string ad, string sifre) { return S((Dictionary<string, object>)await Json("/functions/v1/kayit", null, new Dictionary<string, string> { { "is", "kod" }, { "ad", ad }, { "sifre", sifre } }).ConfigureAwait(false), "kod") ?? ""; }
+  // Eski şifre denetlenir, yenisi konur. Sunucu öteki cihazların oturumunu kapatır, bu bilgisayar açık kalır.
+  public async Task SifreDegis(Hesap h, string eski, string yeni) {
+    await Dogrula(new Hesap { ad = h.ad }, eski).ConfigureAwait(false);
+    try { await Iste(HttpMethod.Put, "/auth/v1/user", await Jeton(h).ConfigureAwait(false), new StringContent(js.Serialize(new { password = yeni }), Encoding.UTF8, "application/json")).ConfigureAwait(false); } catch (Hata e) { if (e.Kod == "weak_password") throw new Hata("sifre_zayif"); if (e.Kod == "same_password") throw new Hata("sifre_ayni"); throw; }
+  }
+  public async Task<Hesap> Gir(string ad, string sifre, string cihazAdi, Hesap eski = null) {
+    var h = new Hesap { ad = ad }; await Dogrula(h, sifre).ConfigureAwait(false);
+    // Bu bilgisayar hesapta zaten duruyorsa aynı cihaz olarak sürer: bekleyen dosyaları, adı ve yazıcısı kalır.
+    if (eski != null && eski.ad == ad && eski.rsa != null && (await Cihazlar(h).ConfigureAwait(false)).Any(c => S(c, "id") == eski.cihaz)) { h.rsa = eski.rsa; h.cihaz = eski.cihaz; return h; }
     var p = await Task.Run(() => Kripto.RsaUret()).ConfigureAwait(false); h.RsaKoy(p);
     h.cihaz = (string)await Rpc(h, "cihaz_ekle", new { p_tur = "bilgisayar", p_ad = cihazAdi, p_anahtar = Kripto.Spki(p) }).ConfigureAwait(false); return h;
   }
