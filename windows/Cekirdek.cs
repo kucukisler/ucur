@@ -115,6 +115,18 @@ public class Sunucu {
     h.cihaz = (string)await Rpc(h, "cihaz_ekle", new { p_tur = "bilgisayar", p_ad = cihazAdi, p_anahtar = Kripto.Spki(p) }).ConfigureAwait(false); return h;
   }
   public Task Yazicilar(Hesap h, List<YaziciBilgi> l) { return Rpc(h, "cihaz_yazicilar", new { p_cihaz = h.cihaz, p_yazicilar = l.Select(y => new { y.ad, y.renk, y.arkali, y.a3 }).ToArray() }); }
+  static List<Dictionary<string, object>> Dizi(object o) { return ((IEnumerable)o).Cast<Dictionary<string, object>>().ToList(); }
+  public async Task<List<Dictionary<string, object>>> KisilerTam(Hesap h) { return Dizi(await Rpc(h, "kisilerim", new { }).ConfigureAwait(false)); }
+  public async Task<List<Dictionary<string, object>>> Cihazlar(Hesap h) { return Dizi(((Dictionary<string, object>)await Rpc(h, "ben", new { }).ConfigureAwait(false))["cihazlar"]); }
+  // Gönderdiğim ve henüz alınmamış dosyalar. Adını yalnızca gönderen cihaz açabilir.
+  public async Task<List<Dictionary<string, object>>> Gidenler(Hesap h) {
+    var l = Dizi(await Rpc(h, "gidenler", new { p_cihaz = h.cihaz }).ConfigureAwait(false));
+    await Task.Run(() => { foreach (var d in l) try { var b = (Dictionary<string, object>)js2().DeserializeObject(Encoding.UTF8.GetString(Kripto.Ac(h.Rsa().Ac(Convert.FromBase64String(S(d, "benim"))), 'b', Convert.FromBase64String(S(d, "bilgi"))))); d["dosya"] = S(b, "ad"); } catch (Exception) { /* başka cihazdan gönderilmiş */ } }).ConfigureAwait(false); return l;
+  }
+  public async Task GonderiSil(Hesap h, string id) { await Rpc(h, "gonderi_sil", new { p_gonderi = id }).ConfigureAwait(false); try { await Iste(HttpMethod.Delete, "/storage/v1/object/dosyalar/" + id, await Jeton(h).ConfigureAwait(false), null).ConfigureAwait(false); } catch (Hata) { /* saatlik bakım siler */ } }
+  public Task CihazAd(Hesap h, string id, string ad) { return Rpc(h, "cihaz_ad", new { p_cihaz = id, p_ad = ad }); }
+  public Task CihazYazici(Hesap h, string id, string yazici) { return Rpc(h, "cihaz_yazici", new { p_cihaz = id, p_yazici = yazici }); }
+  public Task CihazCikar(Hesap h, string id) { return Rpc(h, "cihaz_sil", new { p_cihaz = id }); }
   public Task CihazSil(Hesap h) { return Rpc(h, "cihaz_sil", new { p_cihaz = h.cihaz }); }
   public Task Karar(Hesap h, string ad, string karar) { return Rpc(h, "kisi_karar", new { p_ad = ad, p_karar = karar }); }
   public async Task<List<string>> Kisiler(Hesap h) { return ((IEnumerable)await Rpc(h, "kisilerim", new { }).ConfigureAwait(false)).Cast<Dictionary<string, object>>().Where(k => S(k, "durum") == "kabul").Select(k => S(k, "ad")).ToList(); }
@@ -156,6 +168,7 @@ public class Sunucu {
     var ic = new ByteArrayContent(veri); ic.Headers.TryAddWithoutValidation("Content-Type", "application/octet-stream");
     await Iste(HttpMethod.Post, "/storage/v1/object/dosyalar/" + id, await Jeton(h).ConfigureAwait(false), ic).ConfigureAwait(false);
     await Rpc(h, "gonderi_hazir", new { p_gonderi = id }).ConfigureAwait(false);
+    try { var benim = await Task.Run(() => Convert.ToBase64String(Kripto.Rsa(new System.Security.Cryptography.RSAParameters { Modulus = Convert.FromBase64String(h.rsa["n"]), Exponent = new byte[] { 1, 0, 1 } }).Sar(k))).ConfigureAwait(false); await Rpc(h, "gonderi_benim", new { p_gonderi = id, p_benim = benim }).ConfigureAwait(false); } catch (Exception) { /* yalnızca kendi listemde adı görünmez */ }
     try { await Json("/functions/v1/bildir", await Jeton(h).ConfigureAwait(false), new { gonderi = id }).ConfigureAwait(false); } catch (Hata) { /* bildirim gitmese de dosya gitti */ }
   }
   static readonly Dictionary<string, string> Turler = new Dictionary<string, string> { { ".pdf", "application/pdf" }, { ".jpg", "image/jpeg" }, { ".jpeg", "image/jpeg" }, { ".png", "image/png" }, { ".webp", "image/webp" }, { ".gif", "image/gif" }, { ".txt", "text/plain" }, { ".mp3", "audio/mpeg" }, { ".mp4", "video/mp4" }, { ".zip", "application/zip" },
