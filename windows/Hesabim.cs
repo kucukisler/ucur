@@ -42,7 +42,10 @@ public partial class Pencere {
   List<YaziciBilgi> yazicilarim = new List<YaziciBilgi>();
   bool Burasi(Dictionary<string, object> c) { return c != null && ben != null && M(c, "id") == ben.cihaz; }
   Dictionary<string, object> BuPc() { return new Dictionary<string, object> { { "id", ben.cihaz }, { "tur", "bilgisayar" }, { "ad", "Bu bilgisayar" }, { "yazici", ayar.yazici ?? "" }, { "yazicilar", yazicilarim.Select(y => new Dictionary<string, object> { { "ad", y.ad }, { "renk", y.renk } }).ToArray() } }; }
-  Dictionary<string, object> Hedefim() { var h = Hedef(); if (yap == "" || (h != null && M(h, "tur") == "bilgisayar")) return h; string id; return ayar.hedef.TryGetValue(ben.ad, out id) && id == ben.cihaz ? BuPc() : ortaklar.FirstOrDefault(c => yap == "yazdir" && M(c, "id") == id) ?? Pcler().FirstOrDefault() ?? BuPc(); }
+  // Arkadaşın adı seçiliyken: yazdırma onun herkese açtığı bilgisayarda yapılır.
+  List<Dictionary<string, object>> Onunkiler() { return ortaklar.Where(c => M(c, "kimin") == kime).ToList(); }
+  Dictionary<string, object> OnunPc() { string id; ayar.hedef.TryGetValue("kisi|" + kime, out id); var l = Onunkiler(); return l.FirstOrDefault(c => M(c, "id") == id) ?? l.FirstOrDefault(); }
+  Dictionary<string, object> Hedefim() { if (kime != ben.ad) return yap == "" ? null : OnunPc(); var h = Hedef(); if (yap == "" || (h != null && M(h, "tur") == "bilgisayar")) return h; string id; return ayar.hedef.TryGetValue(ben.ad, out id) && id == ben.cihaz ? BuPc() : ortaklar.FirstOrDefault(c => yap == "yazdir" && M(c, "id") == id) ?? Pcler().FirstOrDefault() ?? BuPc(); }
   // Sahibinin herkese açtığı bilgisayarlar: arkadaşlık ve onay gerekmez, yalnızca yazdırılır.
   List<Dictionary<string, object>> ortaklar = new List<Dictionary<string, object>>(); bool buOrtak;
   static bool Ortak(Dictionary<string, object> c) { return c != null && M(c, "kimin") != ""; }
@@ -69,6 +72,7 @@ public partial class Pencere {
   string HedefAd(Dictionary<string, object> c) { return c == null ? "bütün cihazlarım" : M(c, "ad"); }
   ContextMenuStrip HedefMenu() {
     var m = new ContextMenuStrip(); var simdi = Hedefim(); Action<string> sec = id => { if (id == null) ayar.hedef.Remove(ben.ad); else ayar.hedef[ben.ad] = id; ayar.Yaz(); durum = ""; Yerlestir(); };
+    if (kime != ben.ad) { var k = kime; foreach (var c in Onunkiler()) { var id = M(c, "id"); m.Items.Add(new ToolStripMenuItem(M(c, "ad"), null, (s, e) => { ayar.hedef["kisi|" + k] = id; ayar.Yaz(); Yerlestir(); }) { Checked = simdi == c }); } return m; }
     if (yap == "") m.Items.Add(new ToolStripMenuItem("Bütün cihazlarım", null, (s, e) => sec(null)) { Checked = simdi == null });
     if (yap != "") m.Items.Add(new ToolStripMenuItem("Bu bilgisayar", null, (s, e) => sec(ben.cihaz)) { Checked = Burasi(simdi) });
     foreach (var tur in yap == "" ? new[] { "bilgisayar", "telefon" } : new[] { "bilgisayar" }) { var l = cihazlarim.Where(c => M(c, "tur") == tur).ToList(); if (l.Count == 0) continue; if (m.Items.Count > 0) m.Items.Add(new ToolStripSeparator()); m.Items.Add(new ToolStripMenuItem(tur == "telefon" ? "Telefonlarım" : yap == "" ? "Bilgisayarlarım" : "Öbür bilgisayarlarım") { Enabled = false }); foreach (var c in l) { var id = M(c, "id"); m.Items.Add(new ToolStripMenuItem(M(c, "ad"), null, (s, e) => sec(id)) { Checked = simdi == c }); } }

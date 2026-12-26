@@ -40,9 +40,9 @@ const kalan = (g) => { const s = (new Date(g.biter) - Date.now()) / 36e5; return
 const tercihYaz = (t) => t ? `${t.kagit}, ${t.renk ? 'renkli' : 'siyah beyaz'}, ${t.yuz === 2 ? 'arkalı önlü' : 'tek yüz'}, ${t.adet} adet` : 'Yazıcının kendi ayarıyla';
 // Yazdırma tek bilgisayara gider: kendi bilgisayarım ya da herkese açılmış ortak yazıcı. Kendi bilgisayarım yoksa ve
 // birden çok ortak yazıcı varsa seçtirilir, kâğıt yanlış odadan çıkmasın. Yalnızca kaydetmede seçim yoksa bütün cihazlara iner.
-const hedefler = () => S.yap === 'yazdir' ? [...S.pcler, ...S.ortak] : S.pcler;
-const hedefPc = () => { const l = hedefler(); return l.find((c) => c.id === S.hedef) || (S.yap ? S.pcler[0] || (l.length === 1 ? l[0] : null) : null); };
-const hedefYaz = () => { const p = hedefPc(); return !p ? S.yap ? 'Hangi bilgisayar yazdırsın?' : 'Bütün cihazlarıma' : S.yap ? `${p.ad}, ${p.yazici ? p.yazici + ', ' : ''}${tercihYaz(S.yazdir)}` : p.ad; };
+const hedefler = () => S.kime !== S.ben.ad ? S.ortak.filter((c) => c.kimin === S.kime) : S.yap === 'yazdir' ? [...S.pcler, ...S.ortak] : S.pcler;
+const hedefPc = () => { const l = hedefler(); if (S.kime !== S.ben.ad) return S.yap ? l.find((c) => c.id === S.hedef) || l[0] : null; return l.find((c) => c.id === S.hedef) || (S.yap ? S.pcler[0] || (l.length === 1 ? l[0] : null) : null); };
+const hedefYaz = () => { const p = hedefPc(); if (S.kime !== S.ben.ad && !p) return S.yap ? `@${S.kime} bilgisayarında “Herkes burada yazdırabilsin”i açmalı` : `@${S.kime} alacak`; return !p ? S.yap ? 'Hangi bilgisayar yazdırsın?' : 'Bütün cihazlarıma' : S.yap ? `${p.ad}, ${p.yazici ? p.yazici + ', ' : ''}${tercihYaz(S.yazdir)}` : p.ad; };
 const yazdirilir = (g) => /\.(pdf|jpe?g|png|webp|gif)$/i.test(g.ad);
 const TUR = { pdf: 'PDF', doc: 'Word', docx: 'Word', xls: 'Excel', xlsx: 'Excel', ppt: 'PowerPoint', pptx: 'PowerPoint', jpg: 'Resim', jpeg: 'Resim', png: 'Resim', heic: 'Resim', webp: 'Resim', mp4: 'Video', mov: 'Video', mp3: 'Ses', m4a: 'Ses', opus: 'Ses', zip: 'ZIP', txt: 'Metin' };
 const parca = (ad) => { const m = /^(.+)\.([^.]{1,10})$/.exec(ad); return m ? { a: m[1], t: TUR[m[2].toLowerCase()] || m[2].toUpperCase() } : { a: ad, t: 'Dosya' }; };
@@ -101,7 +101,7 @@ ${ac ? '<p class="kucuk">Dosyalar sana bu adla gelir. Şifren en az 8 karakter o
     return ust() + kart('Kime uçsun?', satir + `<div class="iki alti">
 <button class="kisi" data-is="kime" data-d="${e_(S.ben.ad)}" aria-pressed="${S.kime === S.ben.ad}" ${S.mesgul ? 'disabled' : ''}>${simge(S.ben.tur === 'telefon' ? PC : TEL)}<span>Kendime</span></button>
 ${k.slice(0, 4).map((a) => `<button class="kisi" data-is="kime" data-d="${e_(a)}" aria-pressed="${S.kime === a}" ${S.mesgul ? 'disabled' : ''}>${yuz(a)}<span>${e_(a)}</span></button>`).join('')}
-<button class="kisi" data-is="git" data-d="kisi" ${S.mesgul ? 'disabled' : ''}>${ARTI}<span>Yeni kişi</span></button></div>${S.pcler.length || S.ortak.length ? `<div class="uc" ${S.kime === S.ben.ad ? '' : 'aria-hidden="true"'} role="group" aria-label="Bilgisayarda ne olsun">${[['', 'Kaydet'], ['yazdir', 'Yazdır'], ['ikisi', 'İkisi de']].map(([v, a]) => `<button data-is="yap" data-d="${v}" aria-pressed="${S.yap === v}" ${S.mesgul ? 'disabled' : ''}>${a}</button>`).join('')}</div><button class="tercih" data-is="git" data-d="hedef" ${S.kime === S.ben.ad ? '' : 'aria-hidden="true" tabindex="-1"'} ${S.mesgul ? 'disabled' : ''}><span>${e_(hedefYaz())}</span><u>Değiştir</u></button>` : ''}${uyari()}
+<button class="kisi" data-is="git" data-d="kisi" ${S.mesgul ? 'disabled' : ''}>${ARTI}<span>Yeni kişi</span></button></div><div class="uc" role="group" aria-label="Bilgisayarda ne olsun">${[['', 'Kaydet'], ['yazdir', 'Yazdır'], ['ikisi', 'İkisi de']].map(([v, a]) => `<button data-is="yap" data-d="${v}" aria-pressed="${S.yap === v}" ${S.mesgul ? 'disabled' : ''}>${a}</button>`).join('')}</div><button class="tercih" data-is="git" data-d="hedef" ${S.mesgul || (S.kime !== S.ben.ad && !hedefPc()) ? 'disabled' : ''}><span>${e_(hedefYaz())}</span>${S.kime !== S.ben.ad && !hedefPc() ? '' : '<u>Değiştir</u>'}</button>${uyari()}
 ${S.mesgul ? `<div role="status" class="gidis"><p class="kucuk" id="durum" style="margin-bottom:8px">${S.mesgul}</p><div class="cubuk"><i id="cubuk"></i></div></div>` : `<button class="d k t" data-is="ucur" ${d.length ? '' : 'disabled'}>Uçur</button>`}`)
       + `<p class="alt">${S.ben.tur === 'telefon' ? 'Dosya telefonda ayrıca saklanmaz.' : ''}</p>` + sek(); },
   gelen: () => { const [l, alt] = sayfala(gelenler(), innerHeight > 760 ? 3 : 2), tel = S.ben.tur === 'telefon';
@@ -262,14 +262,15 @@ async function davetGonder() {
   try { await navigator.share({ text, url }); } catch (e) { if (e.name === 'NotAllowedError') bildir('Davet hazır.', 'Gönder', () => navigator.share({ text, url }).catch(() => {})); else if (e.name !== 'AbortError') kopya(); }
 }
 async function ucur() {
-  const o = S.ben, kime = S.kime, yap = kime === o.ad && (S.pcler.length || S.ortak.length) && S.yap || undefined, pc = kime === o.ad ? hedefPc() : null, l = [...S.dosyalar]; let n = 0;
-  if (yap && !pc) return git('hedef');
+  const o = S.ben, kime = S.kime, yap = S.yap || undefined, pc = hedefPc(), l = [...S.dosyalar]; let n = 0;
+  if (yap && !pc) return kime === o.ad ? git('hedef') : bildir(hedefYaz() + '.');
   if (pc?.kimin && l.some((d) => !(pc.dost ? /\.(pdf|jpe?g|png|gif|bmp|tiff?|docx?|rtf|odt|txt|xlsx?|ods|csv|pptx?|odp)$/i : /\.(pdf|jpe?g|png|gif|bmp|tiff?)$/i).test(d.name))) return bildir(HATA.ortak_tur); S.uyari = ''; S.mesgul = 'Hazırlanıyor…'; ciz();
   const birak = (e) => e.preventDefault(); addEventListener('beforeunload', birak);
   try {
     for (const d of l) {
       const etiket = l.length > 1 ? `Uçuyor, ${n + 1} / ${l.length}` : 'Uçuyor…';
-      await api.gonder(o, kime, d, (p) => { if ($('cubuk')) { $('cubuk').style.width = ((n + p) / l.length * 100) + '%'; $('durum').textContent = S.mesgul = etiket; } }, { yap, ayar: S.yazdir, yazici: pc?.yazici, hedef: pc?.id, ortak: pc?.kimin ? pc : undefined });
+      if (pc?.kimin && yap === 'ikisi') await api.gonder(o, kime, d);
+      await api.gonder(o, kime, d, (p) => { if ($('cubuk')) { $('cubuk').style.width = ((n + p) / l.length * 100) + '%'; $('durum').textContent = S.mesgul = etiket; } }, { yap: pc?.kimin ? 'yazdir' : yap, ayar: S.yazdir, yazici: pc?.yazici, hedef: pc?.id, ortak: pc?.kimin ? pc : undefined });
       n++; S.dosyalar = l.slice(n);
     }
     S.mesgul = ''; S.kime = o.ad; S.yap = ''; ciz(); bildir(yap ? `Uçtu, ${pc.ad} yazdıracak.` : pc ? `Uçtu: ${pc.ad}` : kime === o.ad ? 'Uçtu, diğer cihazlarına iniyor.' : `Uçtu: @${kime}`); tazele();
@@ -329,7 +330,7 @@ const IS = {
   kodTamam() { S.kod = ''; if (S.yeni) girildi(); else git('hesaplar'); },
   mod: (d) => git('giris', { mod: d, form: { ad: $('ad').value, sifre: $('sifre').value } }),
   goster: (_, b) => { const i = $('sifre'), g = i.type === 'password'; i.type = g ? 'text' : 'password'; b.textContent = g ? 'Gizle' : 'Göster'; },
-  tur: (d) => { S.tur = d; ciz(); }, cihazTamam, sec: () => sec.click(), kime: (d) => { S.kime = d; S.uyari = ''; ciz(); }, ucur,
+  tur: (d) => { S.tur = d; ciz(); }, cihazTamam, sec: () => sec.click(), kime: (d) => { if (S.kime !== d) S.yap = ''; S.kime = d; S.uyari = ''; ciz(); if (d !== S.ben.ad) ortakBak(S.ben); }, ucur,
   tercih: (d) => git('tercih', { don: d, taslak: { kagit: 'A4', renk: true, yuz: 1, adet: 1, ...S.yazdir } }),
   tercihSec: (d) => { const [k, v] = d.split(':'); S.taslak[k] = k === 'renk' ? v === 'true' : k === 'yuz' ? +v : v; ciz(); }, tercihAdet: (d) => { S.taslak.adet = Math.min(20, Math.max(1, S.taslak.adet + +d)); ciz(); },
   tercihGeri: () => S.don === 'cihazlar' ? IS.cihazlar() : git(S.don),

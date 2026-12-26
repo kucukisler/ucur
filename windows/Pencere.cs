@@ -19,7 +19,7 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("Uçur")]
 [assembly: AssemblyProduct("Uçur")]
-[assembly: AssemblyVersion("1.11.0.0")]
+[assembly: AssemblyVersion("1.12.0.0")]
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.6.1")]
 
 namespace Ucur {
@@ -205,18 +205,20 @@ public partial class Pencere : Form {
     var sol = Kart(24, 70, 397, 418, g => {
       Gor.Yaz(g, "Gönder", Gor.Yazi(18, true), Gor.Mor, R(20, 18, 200, 28)); Gor.Kutu(g, R(20, 54, 357, 72), 14, Color.White, Color.FromArgb(138, 122, 148), true);
       if (dosya.Count == 0) Gor.Yaz(g, "Dosyayı buraya bırak", Gor.Yazi(15), Gor.Mor, R(58, 69, 170, 42)); else { Gor.Dosya(g, Gor.P(38), Gor.P(72)); Gor.Yaz(g, dosya.Count > 1 ? dosya.Count + " dosya" : Path.GetFileNameWithoutExtension(dosya[0]), Gor.Yazi(15, true), Gor.Mor, R(80, 69, 160, 22)); Gor.Yaz(g, Boyut(dosya), Gor.Yazi(13), Gor.Sol, R(80, 91, 160, 20)); }
+      if (kime != ben.ad && yap != "" && OnunPc() == null) { Gor.Yaz(g, "Önce @" + kime + " kendi bilgisayarında adına tıklayıp", Gor.Yazi(13), Gor.Uyari, R(20, 272, 357, 18)); Gor.Yaz(g, "“Herkes burada yazdırabilsin”i açmalı.", Gor.Yazi(13), Gor.Uyari, R(20, 290, 357, 18)); }
       if (durum != "") Gor.Yaz(g, durum, Gor.Yazi(13), Gor.Mor, R(120, 20, 257, 24), StringAlignment.Far);
     });
     Koy(sol, new Dugme(dosya.Count > 0 ? "Değiştir" : "Dosya seç", Tarz.Beyaz, (s, e) => { using (var d = new OpenFileDialog { Multiselect = true, Title = "Uçurulacak dosyayı seç" }) if (d.ShowDialog(this) == DialogResult.OK) Koy(d.FileNames); }) { Enabled = !mesgul }, 258, 69, 105, 42);
     var l = kisiler.ToList(); if (kime != ben.ad) { if (!l.Contains(kime) || l.IndexOf(kime) > 3) { l.Remove(kime); l.Insert(0, kime); } } l = l.Take(4).ToList();
-    var ks = new List<Dugme> { new Dugme("Kendime", Tarz.Kisi, (s, e) => Kime(ben.ad)) { Yuz = Hedefim() != null && M(Hedefim(), "tur") == "telefon" ? "" : "pc", Secili = kime == ben.ad } }; foreach (var a in l) { var b = a; ks.Add(new Dugme(b, Tarz.Kisi, (s, e) => Kime(b)) { Yuz = b, Secili = kime == b }); } ks.Add(new Dugme("Yeni kişi", Tarz.Kisi, (s, e) => YeniKisi()) { Yuz = "+" });
+    var ks = new List<Dugme> { new Dugme("Kendime", Tarz.Kisi, (s, e) => Kime(ben.ad)) { Yuz = Hedef() != null && yap == "" && M(Hedef(), "tur") == "telefon" ? "" : "pc", Secili = kime == ben.ad } }; foreach (var a in l) { var b = a; ks.Add(new Dugme(b, Tarz.Kisi, (s, e) => Kime(b)) { Yuz = b, Secili = kime == b }); } ks.Add(new Dugme("Yeni kişi", Tarz.Kisi, (s, e) => YeniKisi()) { Yuz = "+" });
     for (int i = 0; i < ks.Count; i++) { ks[i].Enabled = !mesgul; Koy(sol, ks[i], 20 + i % 2 * 184, 135 + i / 2 * 45, 173, 40); }
-    if (kime == ben.ad) {
-      var hd = new Dugme("Nereye: " + HedefAd(Hedefim()) + "   ▾", Tarz.Beyaz, null) { Boy = 14, Enabled = !mesgul }; hd.Click += (s, e) => Asagi(hd, HedefMenu()); Koy(sol, hd, 20, 273, yap == "" ? 357 : 222, 34);
-      if (yap != "") Koy(sol, new Dugme("Yazdırma ayarı", Tarz.Beyaz, (s, e) => YazdirSor()) { Boy = 14, Enabled = !mesgul }, 248, 273, 129, 34);
+    bool kapali = kime != ben.ad && yap != "" && OnunPc() == null;
+    {
+      if (kime == ben.ad || (yap != "" && !kapali)) { var hd = new Dugme("Nereye: " + HedefAd(Hedefim()) + "   ▾", Tarz.Beyaz, null) { Boy = 14, Enabled = !mesgul }; hd.Click += (s, e) => Asagi(hd, HedefMenu()); Koy(sol, hd, 20, 273, yap == "" ? 357 : 222, 34); }
+      if (yap != "" && !kapali) Koy(sol, new Dugme("Yazdırma ayarı", Tarz.Beyaz, (s, e) => YazdirSor()) { Boy = 14, Enabled = !mesgul }, 248, 273, 129, 34);
       { var y = new[] { "", "yazdir", "ikisi" }; for (int i = 0; i < 3; i++) { var b = y[i]; Koy(sol, new Dugme(new[] { "Kaydet", "Yazdır", "İkisi de" }[i], Tarz.Beyaz, (s, e) => { yap = b; durum = ""; Yerlestir(); }) { Boy = 14, Enabled = !mesgul, Secili = yap == b }, 20 + i * 121, 313, 115, 34); } }
     }
-    Koy(sol, new Dugme(mesgul ? (yaziyor ? "Yazdırılıyor…" : "Uçuyor…") : kime == ben.ad && yap != "" && Burasi(Hedefim()) ? "Buradan yazdır" : "Uçur", Tarz.Kirmizi, async (s, e) => await Ucur_()) { Enabled = !mesgul && dosya.Count > 0 }, 20, 354, 357, 44);
+    Koy(sol, new Dugme(mesgul ? (yaziyor ? "Yazdırılıyor…" : "Uçuyor…") : kime == ben.ad && yap != "" && Burasi(Hedefim()) ? "Buradan yazdır" : "Uçur", Tarz.Kirmizi, async (s, e) => await Ucur_()) { Enabled = !mesgul && dosya.Count > 0 && !kapali }, 20, 354, 357, 44);
     var sr = Satirlar(); var sag = Kart(439, 70, 397, 418, g => {
       Gor.Yaz(g, "Yeni gelenler", Gor.Yazi(18, true), Gor.Mor, R(20, 18, 300, 28)); if (sr.Count == 0) Gor.Yaz(g, "Henüz dosya yok.", Gor.Yazi(15), Gor.Sol, R(20, 58, 300, 24));
       for (int i = 0; i < sr.Count; i++) { double y = 58 + i * 74, w = sr[i].Bekleyen != null ? 122 : 170; Gor.Kutu(g, R(20, y, 357, 64), 14, Gor.Sat); Gor.Dosya(g, Gor.P(32), Gor.P(y + 14)); Gor.Yaz(g, Path.GetFileNameWithoutExtension(sr[i].Ad), Gor.Yazi(15, true), Gor.Mor, R(74, y + 12, w, 22)); Gor.Yaz(g, sr[i].Alt, Gor.Yazi(13), Gor.Sol, R(74, y + 33, w, 20)); }
@@ -238,7 +240,7 @@ public partial class Pencere : Form {
   // Program başka klasöre taşındıysa açılış kaydı yeni yerini göstersin.
   public static void BaslangicTazele() { if (Basliyor()) Baslangic(true); }
 
-  void Kime(string a) { kime = a; durum = ""; Yerlestir(); }
+  void Kime(string a) { if (a != kime) yap = ""; kime = a; durum = ""; Yerlestir(); if (a != ben.ad && Onunkiler().Count == 0) { cihazAn = cihazAn == DateTime.MinValue ? cihazAn : DateTime.UtcNow.AddMinutes(-5); Tazele(); } }
   void Koy(string[] l) { hesabim = false; var u = l.Where(File.Exists).ToList(); dosya = u.Where(f => new FileInfo(f).Length <= 49999900).Take(20).ToList(); durum = dosya.Count < u.Count ? "50 MB’tan büyük dosya alınmadı." : u.Count == 0 ? "Klasör gönderilemez." : ""; Yerlestir(); }
   bool YeniKisi(string dugme = "Seç") {
     using (var f = new Form { Text = "Yeni kişi", FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false, MinimizeBox = false, ShowInTaskbar = false, StartPosition = FormStartPosition.CenterParent, BackColor = Color.White, AutoScaleMode = AutoScaleMode.None, ClientSize = new Size(Gor.P(340), Gor.P(196)) }) {
@@ -256,7 +258,7 @@ public partial class Pencere : Form {
     try { File.Move(pdf, yol); await api.Gonder(h, h.ad, yol, null, "yazdir", tercih, M(pc, "yazici"), hedef); } finally { try { File.Delete(yol); } catch (IOException) { } try { File.Delete(pdf); } catch (IOException) { } }
   }
   async Task Ucur_() {
-    var h = ben; var k = kime; var l = dosya.ToList(); string y = k == h.ad && yap != "" ? yap : null, hid = null; var hd = k == h.ad ? Hedefim() : null; int n = 0;
+    var h = ben; var k = kime; var l = dosya.ToList(); string y = yap != "" ? yap : null, hid = null; var hd = Hedefim(); int n = 0;
     if (y != null && hd == null) { durum = H["hedef_yok"]; Yerlestir(); return; } if (y != null && l.Any(f => !Yazici.Olur(f))) { durum = "Bu tür dosya yazdırılamaz."; Yerlestir(); return; }
     if (y != null && Burasi(hd)) {
       mesgul = yaziyor = true; durum = ""; Yerlestir(); string not_ = "Yazıcıya gitti.";
@@ -268,7 +270,7 @@ public partial class Pencere : Form {
     }
     // Cihaz listesi daha gelmediyse de kayıtlı seçim geçerlidir.
     if (hd != null) hid = M(hd, "id"); else if (k == h.ad && cihazAn == DateTime.MinValue) ayar.hedef.TryGetValue(h.ad, out hid); mesgul = true; durum = ""; Yerlestir();
-    try { foreach (var f in l) { if (Ortak(hd)) await OrtakUcur(h, f, hd); else await api.Gonder(h, k, f, hid, y, y == null ? null : tercih, y == null ? null : M(hd, "yazici")); n++; dosya.Remove(f); } durum = hid != null ? (hd == null ? "Uçtu, seçtiğin cihaza iniyor." : y != null ? "Uçtu, " + M(hd, "ad") + " yazdıracak." : "Uçtu: " + M(hd, "ad")) : k == h.ad ? "Uçtu, cihazlarına iniyor." : "Uçtu: @" + k; kime = h.ad; yap = ""; } catch (Exception e) { durum = Mesaj(e); if (e is Hata && ((Hata)e).Kod == "giris_gerekli") girise = true; }
+    try { foreach (var f in l) { if (Ortak(hd)) { if (y == "ikisi") await api.Gonder(h, k, f); await OrtakUcur(h, f, hd); } else await api.Gonder(h, k, f, hid, y, y == null ? null : tercih, y == null ? null : M(hd, "yazici")); n++; dosya.Remove(f); } durum = hid != null ? (hd == null ? "Uçtu, seçtiğin cihaza iniyor." : y != null ? "Uçtu, " + M(hd, "ad") + " yazdıracak." : "Uçtu: " + M(hd, "ad")) : k == h.ad ? "Uçtu, cihazlarına iniyor." : "Uçtu: @" + k; kime = h.ad; yap = ""; } catch (Exception e) { durum = Mesaj(e); if (e is Hata && ((Hata)e).Kod == "giris_gerekli") girise = true; }
     mesgul = false; Yerlestir(); Tazele();
   }
   async Task Karar(Gelen g, string k) { var h = ben; try { await api.Karar(h, g.kimden, k); bekleyen[h.ad].RemoveAll(x => x.kimden == g.kimden); durum = ""; } catch (Exception e) { durum = Mesaj(e); } Yerlestir(); Tazele(); }
@@ -349,7 +351,7 @@ static class Program {
   static bool soylendi;
   static void Soyle(object e) {
     if (soylendi) return; soylendi = true; string net = "?"; try { using (var k = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\Full")) net = k.GetValue("Version") + " / " + k.GetValue("Release"); } catch (Exception) { }
-    var m = "Uçur 1.11\nWindows: " + Environment.OSVersion.Version + (Environment.Is64BitOperatingSystem ? " 64 bit" : " 32 bit") + "\n.NET: " + net + "\n\n" + e; if (m.Length > 1500) m = m.Substring(0, 1500);
+    var m = "Uçur 1.12\nWindows: " + Environment.OSVersion.Version + (Environment.Is64BitOperatingSystem ? " 64 bit" : " 32 bit") + "\n.NET: " + net + "\n\n" + e; if (m.Length > 1500) m = m.Substring(0, 1500);
     try { Directory.CreateDirectory(Ayar.Klasor); File.WriteAllText(Path.Combine(Ayar.Klasor, "hata.txt"), m); } catch (Exception) { }
     MessageBox.Show("Uçur açılamadı. Bu pencerenin görüntüsünü alıp gönder.\n\n" + m, "Uçur", MessageBoxButtons.OK, MessageBoxIcon.Error);
   }
