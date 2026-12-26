@@ -62,6 +62,8 @@ public class Hesap {
 // Telefonda seçilen yazdırma tercihi. Beklenmeyen değer gelirse hiç yokmuş gibi davranılır.
 public class Tercih {
   public bool a3, renk, arkali; public int adet;
+  public Dictionary<string, object> Yaz() { return new Dictionary<string, object> { { "kagit", a3 ? "A3" : "A4" }, { "renk", renk }, { "yuz", arkali ? 2 : 1 }, { "adet", adet } }; }
+  public string Soyle() { return (a3 ? "A3" : "A4") + ", " + (renk ? "renkli" : "siyah beyaz") + ", " + (arkali ? "arkalı önlü" : "tek yüz") + ", " + adet + " adet"; }
   public static Tercih Oku(object o) {
     var d = o as Dictionary<string, object>; if (d == null) return null;
     try { var k = (string)d["kagit"]; int y = Convert.ToInt32(d["yuz"]), n = Convert.ToInt32(d["adet"]); if ((k != "A4" && k != "A3") || (y != 1 && y != 2) || n < 1 || n > 20) return null; return new Tercih { a3 = k == "A3", renk = (bool)d["renk"], arkali = y == 2, adet = n }; } catch (Exception) { return null; }
@@ -162,13 +164,16 @@ public class Sunucu {
     var son = await Rpc(h, "teslim_al", new { p_gonderi = g.id, p_cihaz = h.cihaz }).ConfigureAwait(false);
     if (son is bool && (bool)son) try { await Iste(HttpMethod.Delete, "/storage/v1/object/dosyalar/" + g.id, await Jeton(h).ConfigureAwait(false), null).ConfigureAwait(false); } catch (Hata) { /* saatlik bakım siler */ }
   }
-  public async Task Gonder(Hesap h, string kime, string yol, string hedef = null) {
+  static Dictionary<string, object> Bilgi(string ad, string tur, long boyut, string yap, Tercih t, string yazici) { var d = new Dictionary<string, object> { { "ad", ad }, { "tur", tur }, { "boyut", boyut } }; if (yap != null) { d["yap"] = yap; if (t != null) d["ayar"] = t.Yaz(); if (!string.IsNullOrEmpty(yazici)) d["yazici"] = yazici; } return d; }
+  public Task YazdirAyar(Hesap h, Tercih t) { return Rpc(h, "yazdir_ayar", new { p = t == null ? null : t.Yaz() }); }
+  public async Task<Dictionary<string, object>> Ben(Hesap h) { return (Dictionary<string, object>)await Rpc(h, "ben", new { }).ConfigureAwait(false); }
+  public async Task Gonder(Hesap h, string kime, string yol, string hedef = null, string yap = null, Tercih ayar_ = null, string yazici = null) {
     var f = new FileInfo(yol); if (f.Length + 65 > 50000000) throw new Hata("buyuk"); if (f.Length == 0) throw new Hata("bos");
     var a = await Alici(h, kime).ConfigureAwait(false); if (hedef != null && kime == h.ad) { a = a.Where(c => c.Key == hedef).ToList(); if (a.Count == 0) throw new Hata("hedef_yok"); } if (a.Count == 0) throw new Hata(kime == h.ad ? "baska_cihaz_yok" : "cihaz_yok");
     byte[] k = Kripto.Rastgele(64), veri = null; string bilgi = null; object[] an = null;
     await Task.Run(() => {
       var ad = f.Name.Length > 180 ? f.Name.Substring(0, 170) + f.Extension : f.Name;
-      veri = Kripto.Kilitle(k, 'd', File.ReadAllBytes(yol)); bilgi = Convert.ToBase64String(Kripto.Kilitle(k, 'b', Encoding.UTF8.GetBytes(js2().Serialize(new { ad, tur = Tur(f.Extension), boyut = f.Length }))));
+      veri = Kripto.Kilitle(k, 'd', File.ReadAllBytes(yol)); bilgi = Convert.ToBase64String(Kripto.Kilitle(k, 'b', Encoding.UTF8.GetBytes(js2().Serialize(Bilgi(ad, Tur(f.Extension), f.Length, yap, ayar_, yazici)))));
       an = a.Select(c => (object)new { cihaz = c.Key, anahtar = Convert.ToBase64String(Kripto.Rsa(Kripto.SpkiOku(c.Value)).Sar(k)) }).ToArray();
     }).ConfigureAwait(false);
     if (veri.Length > 50000000) throw new Hata("buyuk");

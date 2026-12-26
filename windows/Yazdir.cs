@@ -53,6 +53,7 @@ public static class Yazici {
   }
   // Sayfayı basılabilir alana sığdırır; küçük sayfayı büyütmez. Birim: inçin yüzde biri.
   public static RectangleF Yerlesim(SizeF alan, SizeF sayfa, bool buyut) { float o = Math.Min(alan.Width / sayfa.Width, alan.Height / sayfa.Height); if (!buyut) o = Math.Min(1, o); float w = sayfa.Width * o, h = sayfa.Height * o; return new RectangleF((alan.Width - w) / 2, (alan.Height - h) / 2, w, h); }
+  public static bool Olur(string yol) { return Dogrudan(yol) || Ofis.Olur(Path.GetExtension(yol).ToLowerInvariant()); }
   public static bool Dogrudan(string yol) { var u = Path.GetExtension(yol).ToLowerInvariant(); return u == ".pdf" || Resim.Contains(u); }
   // Tercihi yazıcıya uygular; yazıcının yapamadıklarını yazıyla döndürür.
   static string Uygula(PrintDocument d, Tercih t, bool yatay) {
