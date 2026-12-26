@@ -19,7 +19,7 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("Uçur")]
 [assembly: AssemblyProduct("Uçur")]
-[assembly: AssemblyVersion("1.14.0.0")]
+[assembly: AssemblyVersion("1.15.0.0")]
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.6.1")]
 
 namespace Ucur {
@@ -198,7 +198,7 @@ public partial class Pencere : Form {
       f.ShowDialog(this);
     }
   }
-  void Sec(Hesap h) { ben = h; kime = h.ad; girise = false; cihazlarim = new List<Dictionary<string, object>>(); cihazAn = DateTime.MinValue; yap = ""; tercih = null; okul = okulKodu = ""; durum = ""; kisiler = new List<string>(); ayar.secili = h.ad; ayar.Yaz(); Yerlestir(); Tazele(); }
+  void Sec(Hesap h) { ben = h; kime = h.ad; girise = false; cihazlarim = new List<Dictionary<string, object>>(); cihazAn = DateTime.MinValue; yap = ""; kayitOrtak = null; tercih = null; okul = okulKodu = ""; durum = ""; kisiler = new List<string>(); ayar.secili = h.ad; ayar.Yaz(); Yerlestir(); Tazele(); }
   static string Boyut(IEnumerable<string> l) { double n = l.Sum(f => { try { return new FileInfo(f).Length; } catch (Exception) { return 0L; } }); return n < 1e6 ? Math.Max(1, Math.Round(n / 1e3)) + " KB" : Math.Round(n / 1e6, 1).ToString(new System.Globalization.CultureInfo("tr-TR")) + " MB"; }
   void Ana() {
     AcceptButton = null; Koy(this, new Dugme("@" + ben.ad, Tarz.Duz, (s, e) => HesabimAc()) { BackColor = Gor.Sari }, 636, 14, 208, 44);
@@ -243,10 +243,18 @@ public partial class Pencere : Form {
   void Kime(string a) { if (a != kime) yap = ""; kime = a; durum = ""; Yerlestir(); if (a != ben.ad && Onunkiler().Count == 0) { cihazAn = cihazAn == DateTime.MinValue ? cihazAn : DateTime.UtcNow.AddMinutes(-5); Tazele(); } }
   void Koy(string[] l) { hesabim = false; var u = l.Where(File.Exists).ToList(); dosya = u.Where(f => new FileInfo(f).Length <= 49999900).Take(20).ToList(); durum = dosya.Count < u.Count ? "50 MB’tan büyük dosya alınmadı." : u.Count == 0 ? "Klasör gönderilemez." : ""; Yerlestir(); }
   bool YeniKisi(string dugme = "Seç") {
-    using (var f = new Form { Text = "Yeni kişi", FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false, MinimizeBox = false, ShowInTaskbar = false, StartPosition = FormStartPosition.CenterParent, BackColor = Color.White, AutoScaleMode = AutoScaleMode.None, ClientSize = new Size(Gor.P(340), Gor.P(196)) }) {
-      string u = ""; var z = new Yuzey { BackColor = Color.White, Dock = DockStyle.Fill }; f.Controls.Add(z); z.Ciz = g => { Gor.Yaz(g, "Kullanıcı adı", Gor.Yazi(14), Gor.Mor, R(18, 14, 300, 22)); Gor.Kutu(g, R(18, 40, 304, 46), 12, Color.White, Gor.Cer); Gor.Yaz(g, u, Gor.Yazi(14), Gor.Uyari, R(18, 92, 304, 24)); };
+    using (var f = new Form { Text = "Yeni kişi", FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false, MinimizeBox = false, ShowInTaskbar = false, StartPosition = FormStartPosition.CenterParent, BackColor = Color.White, AutoScaleMode = AutoScaleMode.None, ClientSize = new Size(Gor.P(340), Gor.P(400)) }) {
+      string u = ""; var z = new Yuzey { BackColor = Color.White, Dock = DockStyle.Fill }; f.Controls.Add(z); z.Ciz = g => { Gor.Yaz(g, "Kullanıcı adı", Gor.Yazi(14), Gor.Mor, R(18, 14, 300, 22)); Gor.Kutu(g, R(18, 40, 304, 46), 12, Color.White, Gor.Cer); Gor.Yaz(g, u, Gor.Yazi(14), Gor.Uyari, R(18, 316, 304, 24)); };
       var t = new TextBox { BorderStyle = BorderStyle.None, Font = new Font("Segoe UI", 16 * Gor.O, GraphicsUnit.Pixel), MaxLength = 24, AccessibleName = "Kullanıcı adı" }; Koy(z, t, 32, 52, 276, 24); Dugme d = null;
-      d = new Dugme(dugme, Tarz.Kirmizi, async (s, e) => { var a = Sunucu.AdDuzelt(t.Text); if (a == "") return; d.Enabled = false; try { var c = await api.Alici(ben, a); if (c.Count == 0 && a != ben.ad) throw new Hata("cihaz_yok"); kime = a; f.DialogResult = DialogResult.OK; } catch (Exception x) { u = Mesaj(x); d.Enabled = true; z.Invalidate(); } }); Koy(z, d, 18, 128, 304, 44); f.AcceptButton = d;
+      d = new Dugme(dugme, Tarz.Kirmizi, async (s, e) => { var a = Sunucu.AdDuzelt(t.Text); if (a == "") return; d.Enabled = false; try { var c = await api.Alici(ben, a); if (c.Count == 0 && a != ben.ad) throw new Hata("cihaz_yok"); kime = a; f.DialogResult = DialogResult.OK; } catch (Exception x) { u = Mesaj(x); d.Enabled = true; z.Invalidate(); } }); Koy(z, d, 18, 344, 304, 44); f.AcceptButton = d;
+      // Aynı okul kodunu girenler: harf yazdıkça süzülür, başı tutan önce gelir. Dokununca seçilir.
+      var hep = new List<string>(); var satir = new List<Dugme>();
+      Action suz = () => {
+        foreach (var x in satir) { z.Controls.Remove(x); x.Dispose(); } satir.Clear(); var a = Sunucu.AdDuzelt(t.Text); int y = 96;
+        foreach (var ad in hep.Where(x => x.Contains(a)).OrderBy(x => x.StartsWith(a, StringComparison.Ordinal) ? 0 : 1).ThenBy(x => x, StringComparer.Ordinal).Take(4)) { var k = ad; var b = new Dugme(k, Tarz.Kisi, (s, e) => f.BeginInvoke(new Action(() => { t.Text = k; d.PerformClick(); }))) { Yuz = k }; satir.Add(b); Koy(z, b, 18, y, 304, 46); y += 54; }
+      };
+      t.TextChanged += (s, e) => { u = ""; suz(); z.Invalidate(); };
+      f.Shown += async (s, e) => { try { hep = await api.Okuldakiler(ben); if (!f.IsDisposed) suz(); } catch { } };
       if (f.ShowDialog(this) == DialogResult.OK) { durum = ""; Yerlestir(); return true; } return false;
     }
   }
@@ -270,7 +278,7 @@ public partial class Pencere : Form {
     }
     // Cihaz listesi daha gelmediyse de kayıtlı seçim geçerlidir.
     if (hd != null) hid = M(hd, "id"); else if (k == h.ad && cihazAn == DateTime.MinValue) ayar.hedef.TryGetValue(h.ad, out hid); mesgul = true; durum = ""; Yerlestir();
-    try { foreach (var f in l) { if (Ortak(hd)) { if (y == "ikisi") await api.Gonder(h, k, f); await OrtakUcur(h, f, hd); } else await api.Gonder(h, k, f, hid, y, y == null ? null : tercih, y == null ? null : M(hd, "yazici")); n++; dosya.Remove(f); } durum = hid != null ? (hd == null ? "Uçtu, seçtiğin cihaza iniyor." : y != null ? "Uçtu, " + M(hd, "ad") + " yazdıracak." : "Uçtu: " + M(hd, "ad")) : k == h.ad ? "Uçtu, cihazlarına iniyor." : "Uçtu: @" + k; kime = h.ad; yap = ""; } catch (Exception e) { durum = Mesaj(e); if (e is Hata && ((Hata)e).Kod == "giris_gerekli") girise = true; }
+    try { foreach (var f in l) { if (Ortak(hd)) { if (y != "yazdir") await api.Gonder(h, M(hd, "kimin"), f, M(hd, "id")); if (y != null) await OrtakUcur(h, f, hd); } else await api.Gonder(h, k, f, hid, y, y == null ? null : tercih, y == null ? null : M(hd, "yazici")); n++; dosya.Remove(f); } durum = Ortak(hd) && y != "yazdir" && !true.Equals(hd["dost"]) ? "Uçtu, orada Kabul et’e basılmalı." : hid != null ? (hd == null ? "Uçtu, seçtiğin cihaza iniyor." : y != null ? "Uçtu, " + M(hd, "ad") + " yazdıracak." : "Uçtu: " + M(hd, "ad")) : k == h.ad ? "Uçtu, cihazlarına iniyor." : "Uçtu: @" + k; kime = h.ad; yap = ""; kayitOrtak = null; } catch (Exception e) { durum = Mesaj(e); if (e is Hata && ((Hata)e).Kod == "giris_gerekli") girise = true; }
     mesgul = false; Yerlestir(); Tazele();
   }
   async Task Karar(Gelen g, string k) { var h = ben; try { await api.Karar(h, g.kimden, k); bekleyen[h.ad].RemoveAll(x => x.kimden == g.kimden); durum = ""; } catch (Exception e) { durum = Mesaj(e); } Yerlestir(); Tazele(); }
@@ -351,7 +359,7 @@ static class Program {
   static bool soylendi;
   static void Soyle(object e) {
     if (soylendi) return; soylendi = true; string net = "?"; try { using (var k = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\Full")) net = k.GetValue("Version") + " / " + k.GetValue("Release"); } catch (Exception) { }
-    var m = "Uçur 1.14\nWindows: " + Environment.OSVersion.Version + (Environment.Is64BitOperatingSystem ? " 64 bit" : " 32 bit") + "\n.NET: " + net + "\n\n" + e; if (m.Length > 1500) m = m.Substring(0, 1500);
+    var m = "Uçur 1.15\nWindows: " + Environment.OSVersion.Version + (Environment.Is64BitOperatingSystem ? " 64 bit" : " 32 bit") + "\n.NET: " + net + "\n\n" + e; if (m.Length > 1500) m = m.Substring(0, 1500);
     try { Directory.CreateDirectory(Ayar.Klasor); File.WriteAllText(Path.Combine(Ayar.Klasor, "hata.txt"), m); } catch (Exception) { }
     MessageBox.Show("Uçur açılamadı. Bu pencerenin görüntüsünü alıp gönder.\n\n" + m, "Uçur", MessageBoxButtons.OK, MessageBoxIcon.Error);
   }

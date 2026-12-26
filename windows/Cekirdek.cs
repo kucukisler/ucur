@@ -136,6 +136,7 @@ public class Sunucu {
   public async Task GonderiSil(Hesap h, string id) { await Rpc(h, "gonderi_sil", new { p_gonderi = id }).ConfigureAwait(false); try { await Iste(HttpMethod.Delete, "/storage/v1/object/dosyalar/" + id, await Jeton(h).ConfigureAwait(false), null).ConfigureAwait(false); } catch (Hata) { /* saatlik bakım siler */ } }
   public Task CihazAd(Hesap h, string id, string ad) { return Rpc(h, "cihaz_ad", new { p_cihaz = id, p_ad = ad }); }
   public Task CihazYazici(Hesap h, string id, string yazici) { return Rpc(h, "cihaz_yazici", new { p_cihaz = id, p_yazici = yazici }); }
+  public async Task<List<string>> Okuldakiler(Hesap h) { return ((IEnumerable)await Rpc(h, "okuldakiler", new { }).ConfigureAwait(false)).Cast<string>().ToList(); }
   public async Task<List<Dictionary<string, object>>> Ortaklar(Hesap h) { return Dizi(await Rpc(h, "ortaklar", new { }).ConfigureAwait(false)); }
   public Task CihazOrtak(Hesap h, bool acik) { return Rpc(h, "cihaz_ortak", new { p_cihaz = h.cihaz, p_acik = acik }); }
   public async Task<string> OkulGir(Hesap h, string kod) { return await Rpc(h, "okul_gir", new { p_kod = kod }).ConfigureAwait(false) as string; }
@@ -173,7 +174,7 @@ public class Sunucu {
   public async Task<Dictionary<string, object>> Ben(Hesap h) { return (Dictionary<string, object>)await Rpc(h, "ben", new { }).ConfigureAwait(false); }
   public async Task Gonder(Hesap h, string kime, string yol, string hedef = null, string yap = null, Tercih ayar_ = null, string yazici = null, KeyValuePair<string, string>? ortak = null) {
     var f = new FileInfo(yol); if (f.Length + 65 > 50000000) throw new Hata("buyuk"); if (f.Length == 0) throw new Hata("bos");
-    var a = ortak != null ? new List<KeyValuePair<string, string>> { ortak.Value } : await Alici(h, kime).ConfigureAwait(false); if (ortak == null && hedef != null && kime == h.ad) { a = a.Where(c => c.Key == hedef).ToList(); if (a.Count == 0) throw new Hata("hedef_yok"); } if (a.Count == 0) throw new Hata(kime == h.ad ? "baska_cihaz_yok" : "cihaz_yok");
+    var a = ortak != null ? new List<KeyValuePair<string, string>> { ortak.Value } : await Alici(h, kime).ConfigureAwait(false); if (ortak == null && hedef != null) { a = a.Where(c => c.Key == hedef).ToList(); if (a.Count == 0) throw new Hata("hedef_yok"); } if (a.Count == 0) throw new Hata(kime == h.ad ? "baska_cihaz_yok" : "cihaz_yok");
     byte[] k = Kripto.Rastgele(64), veri = null; string bilgi = null; object[] an = null;
     await Task.Run(() => {
       var ad = f.Name.Length > 180 ? f.Name.Substring(0, 170) + f.Extension : f.Name;
