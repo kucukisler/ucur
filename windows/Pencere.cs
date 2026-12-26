@@ -19,7 +19,7 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("Uçur")]
 [assembly: AssemblyProduct("Uçur")]
-[assembly: AssemblyVersion("1.10.0.0")]
+[assembly: AssemblyVersion("1.11.0.0")]
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.6.1")]
 
 namespace Ucur {
@@ -129,7 +129,7 @@ public class Satir { public Tercih Ayar; public string Yazici, Ad, Alt, Yol; pub
 
 public partial class Pencere : Form {
   static readonly Dictionary<string, string> H = new Dictionary<string, string> { { "ad_alinmis", "Bu ad alınmış, başka bir ad dene." }, { "ad_gecersiz", "Ad 3-20 harf, rakam ya da nokta olsun." }, { "sifre_kisa", "Şifre en az 8 karakter olsun." }, { "sifre_zayif", "Bu şifre çok kolay, başkasını dene." }, { "baglanti", "İnternete bağlanılamadı." }, { "yanlis_sifre", "Kullanıcı adı ya da şifre yanlış." }, { "cok_deneme", "Çok fazla deneme oldu, biraz bekle." }, { "cihaz_siniri", "Bu hesapta 10 cihaz var. Telefondan birini çıkar." }, { "giris_gerekli", "Oturumun kapanmış, yeniden gir." }, { "kisi_yok", "Bu adda biri yok." }, { "cihaz_yok", "Bu kişi henüz hiçbir cihazda oturum açmamış." }, { "baska_cihaz_yok", "Önce telefonunda da Uçur’a gir." }, { "buyuk", "Dosya 50 MB’tan büyük." }, { "bos", "Dosya boş." }, { "gonderilemedi", "Bu kişiye dosya gönderemiyorsun." }, { "onay_bekliyor", "Bu kişi seni henüz kabul etmedi." }, { "cok_hizli", "Saatte en çok 60 dosya gidebilir." }, { "alan_dolu", "Uçur şu an dolu, sonra dene." }, { "alan_dolu_kisi", "Alınmayı bekleyen dosyaların çok yer tutuyor." },
-    { "sifre_ayni", "Yeni şifre eskisiyle aynı." }, { "hedef_yok", "Seçtiğin cihaz artık hesabında değil. Başka birini seç." }, { "yazici_degismis", "Telefonda seçtiğin yazıcı bu bilgisayarda yok." }, { "yazici_yok", "Yazıcı bulunamadı." }, { "yazici_sanal", "Seçili yazıcı kâğıda basmıyor." }, { "tur_yazdirilmaz", "Bu tür dosya yazdırılamıyor." }, { "program_yok", "Bu dosyayı yazdıracak program yok." }, { "ofis_takildi", "Office yanıt vermedi. Dosyayı açıp bak." }, { "yazdirilamadi", "Yazdırılamadı." }, { "bozuk", "Dosya açılamadı." } };
+    { "ortak_kapali", "Bu bilgisayar artık herkese açık değil." }, { "ortak_buyuk", "Ortak yazıcıya en çok 20 MB gider." }, { "ortak_tur", "Dosya PDF’e çevrilemedi. PDF olarak kaydedip gönder." }, { "cok_sayfa", "Ortak yazıcıda bir seferde en çok 200 sayfa basılır." }, { "sifre_ayni", "Yeni şifre eskisiyle aynı." }, { "hedef_yok", "Seçtiğin cihaz artık hesabında değil. Başka birini seç." }, { "yazici_degismis", "Telefonda seçtiğin yazıcı bu bilgisayarda yok." }, { "yazici_yok", "Yazıcı bulunamadı." }, { "yazici_sanal", "Seçili yazıcı kâğıda basmıyor." }, { "tur_yazdirilmaz", "Bu tür dosya yazdırılamıyor." }, { "program_yok", "Bu dosyayı yazdıracak program yok." }, { "ofis_takildi", "Office yanıt vermedi. Dosyayı açıp bak." }, { "yazdirilamadi", "Yazdırılamadı." }, { "bozuk", "Dosya açılamadı." } };
   static string Mesaj(Exception e) { var k = e as Hata; string s; return k != null && H.TryGetValue(k.Kod, out s) ? s : e is UnauthorizedAccessException ? "Dosyaya erişilemedi." : "Bir sorun çıktı, yeniden dene."; }
   public static Func<Sunucu> SunucuUret = () => new Sunucu();
   readonly Sunucu api = SunucuUret(); readonly Ayar ayar = Ayar.Oku(); readonly NotifyIcon tepsi = new NotifyIcon(); readonly System.Windows.Forms.Timer zaman = new System.Windows.Forms.Timer { Interval = 20000 };
@@ -249,6 +249,12 @@ public partial class Pencere : Form {
     }
   }
   bool yaziyor;
+  // Ortak yazıcıya Office dosyası PDF'e çevrilip gider: oradaki bilgisayar başkasının Office dosyasını açmaz.
+  async Task OrtakUcur(Hesap h, string f, Dictionary<string, object> pc) {
+    var hedef = new KeyValuePair<string, string>(M(pc, "id"), M(pc, "anahtar")); if (Yazici.Dogrudan(f)) { await api.Gonder(h, h.ad, f, null, "yazdir", tercih, M(pc, "yazici"), hedef); return; }
+    var pdf = await Task.Run(() => Ofis.PdfYap(f)); if (pdf == null) throw new Hata("ortak_tur"); var yol = Path.Combine(Path.GetDirectoryName(pdf), Path.GetFileNameWithoutExtension(f) + "-" + Guid.NewGuid().ToString("N").Substring(0, 6) + ".pdf");
+    try { File.Move(pdf, yol); await api.Gonder(h, h.ad, yol, null, "yazdir", tercih, M(pc, "yazici"), hedef); } finally { try { File.Delete(yol); } catch (IOException) { } try { File.Delete(pdf); } catch (IOException) { } }
+  }
   async Task Ucur_() {
     var h = ben; var k = kime; var l = dosya.ToList(); string y = k == h.ad && yap != "" ? yap : null, hid = null; var hd = k == h.ad ? Hedefim() : null; int n = 0;
     if (y != null && hd == null) { durum = H["hedef_yok"]; Yerlestir(); return; } if (y != null && l.Any(f => !Yazici.Olur(f))) { durum = "Bu tür dosya yazdırılamaz."; Yerlestir(); return; }
@@ -262,7 +268,7 @@ public partial class Pencere : Form {
     }
     // Cihaz listesi daha gelmediyse de kayıtlı seçim geçerlidir.
     if (hd != null) hid = M(hd, "id"); else if (k == h.ad && cihazAn == DateTime.MinValue) ayar.hedef.TryGetValue(h.ad, out hid); mesgul = true; durum = ""; Yerlestir();
-    try { foreach (var f in l) { await api.Gonder(h, k, f, hid, y, y == null ? null : tercih, y == null ? null : M(hd, "yazici")); n++; dosya.Remove(f); } durum = hid != null ? (hd == null ? "Uçtu, seçtiğin cihaza iniyor." : y != null ? "Uçtu, " + M(hd, "ad") + " yazdıracak." : "Uçtu: " + M(hd, "ad")) : k == h.ad ? "Uçtu, cihazlarına iniyor." : "Uçtu: @" + k; kime = h.ad; yap = ""; } catch (Exception e) { durum = Mesaj(e); if (e is Hata && ((Hata)e).Kod == "giris_gerekli") girise = true; }
+    try { foreach (var f in l) { if (Ortak(hd)) await OrtakUcur(h, f, hd); else await api.Gonder(h, k, f, hid, y, y == null ? null : tercih, y == null ? null : M(hd, "yazici")); n++; dosya.Remove(f); } durum = hid != null ? (hd == null ? "Uçtu, seçtiğin cihaza iniyor." : y != null ? "Uçtu, " + M(hd, "ad") + " yazdıracak." : "Uçtu: " + M(hd, "ad")) : k == h.ad ? "Uçtu, cihazlarına iniyor." : "Uçtu: @" + k; kime = h.ad; yap = ""; } catch (Exception e) { durum = Mesaj(e); if (e is Hata && ((Hata)e).Kod == "giris_gerekli") girise = true; }
     mesgul = false; Yerlestir(); Tazele();
   }
   async Task Karar(Gelen g, string k) { var h = ben; try { await api.Karar(h, g.kimden, k); bekleyen[h.ad].RemoveAll(x => x.kimden == g.kimden); durum = ""; } catch (Exception e) { durum = Mesaj(e); } Yerlestir(); Tazele(); }
@@ -311,7 +317,17 @@ public partial class Pencere : Form {
     } catch (Exception e) { Trace.WriteLine(e); } finally { tazeleniyor = false; }
   }
   // Önce diske yazılır, sonra "aldım" denir: yarıda kalırsa dosya sunucuda durur. Yazdırma yalnızca kişinin kendi gönderdiğinde yapılır.
+  // Ortak yazıcı işi: yalnızca basılır, dosya bu bilgisayarda kalmaz, adı da ekranda görünmez. Basılamazsa sonra yeniden denenir.
+  async Task OrtakBas(Hesap h, Gelen g) {
+    if (g.yap != "yazdir" || !(Yazici.Dogrudan(g.ad) || (g.dost && Yazici.Olur(g.ad)))) { biten.Add(g.id); await api.Alindi(h, g); return; }
+    var veri = await api.Indir(h, g); string yol; try { yol = Dosyalar.BosYol(Path.Combine(Ayar.Klasor, "yazdir"), Dosyalar.Temiz(g.ad)); File.WriteAllBytes(yol, veri); Dosyalar.Isaretle(yol); } catch (IOException) { throw new Hata("disk"); } catch (UnauthorizedAccessException) { throw new Hata("disk"); }
+    bool sayfa = false, oldu = false; basiyor = true;
+    try { var y = ayar.yazici; await Task.Run(() => Yazici.Yazdir(yol, y, g.ayar, string.IsNullOrEmpty(g.yazici) ? null : g.yazici, 200)); oldu = true; } catch (Exception e) { Trace.WriteLine(e); sayfa = e is Hata && ((Hata)e).Kod == "cok_sayfa"; } finally { basiyor = false; try { File.Delete(yol); } catch (IOException) { } }
+    int d; hatali.TryGetValue(g.id, out d); if (!oldu && !sayfa && d < 4) throw new Hata("yazdirilamadi");
+    biten.Add(g.id); await api.Alindi(h, g); Balon(oldu ? "@" + g.kimden + " yazdırdı" : "@" + g.kimden + " yazdıramadı", oldu ? "Kâğıt yazıcıda." : sayfa ? H["cok_sayfa"] : "Yazıcıyı denetle.", null, true);
+  }
   async Task Al(Hesap h, Gelen g) {
+    if (g.ortak) { await OrtakBas(h, g); return; }
     var veri = await api.Indir(h, g); bool yaz = g.kendim && (g.yap == "yazdir" || g.yap == "ikisi"), tut = !(yaz && g.yap == "yazdir"); var ad = Dosyalar.Temiz(g.ad); string yol;
     try { yol = Dosyalar.BosYol(tut ? Ayar.Uc : Path.Combine(Ayar.Klasor, "yazdir"), ad); File.WriteAllBytes(yol, veri); if (!g.kendim) Dosyalar.Isaretle(yol); } catch (IOException) { throw new Hata("disk"); } catch (UnauthorizedAccessException) { throw new Hata("disk"); }
     biten.Add(g.id); await api.Alindi(h, g); var kim = g.kendim ? (g.cihaz == null ? "Kendinden" : g.cihaz) : "@" + g.kimden; string ek = "";
@@ -333,7 +349,7 @@ static class Program {
   static bool soylendi;
   static void Soyle(object e) {
     if (soylendi) return; soylendi = true; string net = "?"; try { using (var k = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\Full")) net = k.GetValue("Version") + " / " + k.GetValue("Release"); } catch (Exception) { }
-    var m = "Uçur 1.10\nWindows: " + Environment.OSVersion.Version + (Environment.Is64BitOperatingSystem ? " 64 bit" : " 32 bit") + "\n.NET: " + net + "\n\n" + e; if (m.Length > 1500) m = m.Substring(0, 1500);
+    var m = "Uçur 1.11\nWindows: " + Environment.OSVersion.Version + (Environment.Is64BitOperatingSystem ? " 64 bit" : " 32 bit") + "\n.NET: " + net + "\n\n" + e; if (m.Length > 1500) m = m.Substring(0, 1500);
     try { Directory.CreateDirectory(Ayar.Klasor); File.WriteAllText(Path.Combine(Ayar.Klasor, "hata.txt"), m); } catch (Exception) { }
     MessageBox.Show("Uçur açılamadı. Bu pencerenin görüntüsünü alıp gönder.\n\n" + m, "Uçur", MessageBoxButtons.OK, MessageBoxIcon.Error);
   }

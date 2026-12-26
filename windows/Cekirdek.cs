@@ -69,7 +69,7 @@ public class Tercih {
     try { var k = (string)d["kagit"]; int y = Convert.ToInt32(d["yuz"]), n = Convert.ToInt32(d["adet"]); if ((k != "A4" && k != "A3") || (y != 1 && y != 2) || n < 1 || n > 20) return null; return new Tercih { a3 = k == "A3", renk = (bool)d["renk"], arkali = y == 2, adet = n }; } catch (Exception) { return null; }
   }
 }
-public class Gelen { public Tercih ayar; public string yazici; public string id, kimden, cihaz, ad, tur, yap; public bool kendim, onay, bozuk; public long boyut; public byte[] h; }
+public class Gelen { public Tercih ayar; public string yazici; public string id, kimden, cihaz, ad, tur, yap; public bool kendim, onay, bozuk, ortak, dost; public long boyut; public byte[] h; }
 
 public class Sunucu {
   public string Url = "https://nbmkpvgjmxjdsjqdzsor.supabase.co", Anahtar = "sb_publishable_7NMO8bo2kOYcebWtkx26gA_CJ31d5XS";
@@ -136,6 +136,8 @@ public class Sunucu {
   public async Task GonderiSil(Hesap h, string id) { await Rpc(h, "gonderi_sil", new { p_gonderi = id }).ConfigureAwait(false); try { await Iste(HttpMethod.Delete, "/storage/v1/object/dosyalar/" + id, await Jeton(h).ConfigureAwait(false), null).ConfigureAwait(false); } catch (Hata) { /* saatlik bakım siler */ } }
   public Task CihazAd(Hesap h, string id, string ad) { return Rpc(h, "cihaz_ad", new { p_cihaz = id, p_ad = ad }); }
   public Task CihazYazici(Hesap h, string id, string yazici) { return Rpc(h, "cihaz_yazici", new { p_cihaz = id, p_yazici = yazici }); }
+  public async Task<List<Dictionary<string, object>>> Ortaklar(Hesap h) { return Dizi(await Rpc(h, "ortaklar", new { }).ConfigureAwait(false)); }
+  public Task CihazOrtak(Hesap h, bool acik) { return Rpc(h, "cihaz_ortak", new { p_cihaz = h.cihaz, p_acik = acik }); }
   public Task CihazCikar(Hesap h, string id) { return Rpc(h, "cihaz_sil", new { p_cihaz = id }); }
   public Task CihazSil(Hesap h) { return Rpc(h, "cihaz_sil", new { p_cihaz = h.cihaz }); }
   public Task Karar(Hesap h, string ad, string karar) { return Rpc(h, "kisi_karar", new { p_ad = ad, p_karar = karar }); }
@@ -147,7 +149,7 @@ public class Sunucu {
   public async Task<List<Gelen>> Gelenler(Hesap h) {
     var l = ((IEnumerable)await Rpc(h, "gelenler", new { p_cihaz = h.cihaz }).ConfigureAwait(false)).Cast<Dictionary<string, object>>().ToList();
     return await Task.Run(() => l.Select(d => {
-      var g = new Gelen { id = S(d, "id"), kimden = S(d, "kimden"), cihaz = S(d, "cihaz"), kendim = B(d, "kendim"), onay = B(d, "onay"), ad = "Açılamayan dosya", tur = "" };
+      var g = new Gelen { id = S(d, "id"), kimden = S(d, "kimden"), cihaz = S(d, "cihaz"), kendim = B(d, "kendim"), onay = B(d, "onay"), ortak = B(d, "ortak"), dost = B(d, "dost"), ad = "Açılamayan dosya", tur = "" };
       try {
         g.h = h.Rsa().Ac(Convert.FromBase64String(S(d, "anahtar")));
         var b = (Dictionary<string, object>)js2().DeserializeObject(Encoding.UTF8.GetString(Kripto.Ac(g.h, 'b', Convert.FromBase64String(S(d, "bilgi"))))); g.ad = S(b, "ad") ?? "dosya"; g.tur = S(b, "tur") ?? ""; g.yap = S(b, "yap"); g.yazici = S(b, "yazici"); g.ayar = b.ContainsKey("ayar") ? Tercih.Oku(b["ayar"]) : null; g.boyut = b.ContainsKey("boyut") ? Convert.ToInt64(b["boyut"]) : 0;
@@ -167,9 +169,9 @@ public class Sunucu {
   static Dictionary<string, object> Bilgi(string ad, string tur, long boyut, string yap, Tercih t, string yazici) { var d = new Dictionary<string, object> { { "ad", ad }, { "tur", tur }, { "boyut", boyut } }; if (yap != null) { d["yap"] = yap; if (t != null) d["ayar"] = t.Yaz(); if (!string.IsNullOrEmpty(yazici)) d["yazici"] = yazici; } return d; }
   public Task YazdirAyar(Hesap h, Tercih t) { return Rpc(h, "yazdir_ayar", new { p = t == null ? null : t.Yaz() }); }
   public async Task<Dictionary<string, object>> Ben(Hesap h) { return (Dictionary<string, object>)await Rpc(h, "ben", new { }).ConfigureAwait(false); }
-  public async Task Gonder(Hesap h, string kime, string yol, string hedef = null, string yap = null, Tercih ayar_ = null, string yazici = null) {
+  public async Task Gonder(Hesap h, string kime, string yol, string hedef = null, string yap = null, Tercih ayar_ = null, string yazici = null, KeyValuePair<string, string>? ortak = null) {
     var f = new FileInfo(yol); if (f.Length + 65 > 50000000) throw new Hata("buyuk"); if (f.Length == 0) throw new Hata("bos");
-    var a = await Alici(h, kime).ConfigureAwait(false); if (hedef != null && kime == h.ad) { a = a.Where(c => c.Key == hedef).ToList(); if (a.Count == 0) throw new Hata("hedef_yok"); } if (a.Count == 0) throw new Hata(kime == h.ad ? "baska_cihaz_yok" : "cihaz_yok");
+    var a = ortak != null ? new List<KeyValuePair<string, string>> { ortak.Value } : await Alici(h, kime).ConfigureAwait(false); if (ortak == null && hedef != null && kime == h.ad) { a = a.Where(c => c.Key == hedef).ToList(); if (a.Count == 0) throw new Hata("hedef_yok"); } if (a.Count == 0) throw new Hata(kime == h.ad ? "baska_cihaz_yok" : "cihaz_yok");
     byte[] k = Kripto.Rastgele(64), veri = null; string bilgi = null; object[] an = null;
     await Task.Run(() => {
       var ad = f.Name.Length > 180 ? f.Name.Substring(0, 170) + f.Extension : f.Name;
@@ -177,7 +179,7 @@ public class Sunucu {
       an = a.Select(c => (object)new { cihaz = c.Key, anahtar = Convert.ToBase64String(Kripto.Rsa(Kripto.SpkiOku(c.Value)).Sar(k)) }).ToArray();
     }).ConfigureAwait(false);
     if (veri.Length > 50000000) throw new Hata("buyuk");
-    var id = (string)await Rpc(h, "gonderi_basla", new { p_ad = kime, p_cihaz = h.cihaz, p_bilgi = bilgi, p_boyut = veri.Length, p_anahtarlar = an }).ConfigureAwait(false);
+    var id = (string)await (ortak != null ? Rpc(h, "ortak_basla", new { p_hedef = ortak.Value.Key, p_cihaz = h.cihaz, p_bilgi = bilgi, p_boyut = veri.Length, p_anahtar = ((dynamic)an[0]).anahtar }) : Rpc(h, "gonderi_basla", new { p_ad = kime, p_cihaz = h.cihaz, p_bilgi = bilgi, p_boyut = veri.Length, p_anahtarlar = an })).ConfigureAwait(false);
     var ic = new ByteArrayContent(veri); ic.Headers.TryAddWithoutValidation("Content-Type", "application/octet-stream");
     await Iste(HttpMethod.Post, "/storage/v1/object/dosyalar/" + id, await Jeton(h).ConfigureAwait(false), ic).ConfigureAwait(false);
     await Rpc(h, "gonderi_hazir", new { p_gonderi = id }).ConfigureAwait(false);

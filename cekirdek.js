@@ -101,11 +101,12 @@ export function sunucu({ url, anahtar, al = (...a) => fetch(...a), xhr = globalT
     kestirmeAc: (o) => rpc(o, 'kestirme_ac', { p_cihaz: o.cihaz }),
     davetAc: (o) => rpc(o, 'davet_ac'), davetBak: (kod) => iste('/rest/v1/rpc/davet_bak', { govde: { p_kod: kod } }), davetKabul: (o, kod) => rpc(o, 'davet_kabul', { p_kod: kod }),
     alici: (o, ad) => rpc(o, 'alici', { p_ad: ad, p_cihaz: o.cihaz }),
-    async gonder(o, kime, dosya, ilerle = () => {}, { yap, ayar, yazici, hedef } = {}) {
+    ortaklar: (o) => rpc(o, 'ortaklar'),
+    async gonder(o, kime, dosya, ilerle = () => {}, { yap, ayar, yazici, hedef, ortak } = {}) {
       if (dosya.size + 65 > AZAMI) throw hata('buyuk');
       if (!dosya.size) throw hata('bos');
-      const a = await this.alici(o, kime);
-      if (hedef) { a.cihazlar = a.cihazlar.filter((c) => c.id === hedef); if (!a.cihazlar.length) throw hata('hedef_yok'); }
+      const a = ortak ? { cihazlar: [ortak] } : await this.alici(o, kime);
+      if (hedef && !ortak) { a.cihazlar = a.cihazlar.filter((c) => c.id === hedef); if (!a.cihazlar.length) throw hata('hedef_yok'); }
       if (!a.cihazlar.length) throw hata(kime === o.ad ? 'baska_cihaz_yok' : 'cihaz_yok');
       const h = crypto.getRandomValues(new Uint8Array(64));
       let ad = dosya.name || 'dosya'; const uz = /\.[^.]{1,10}$/.exec(ad)?.[0] ?? '';
@@ -114,7 +115,7 @@ export function sunucu({ url, anahtar, al = (...a) => fetch(...a), xhr = globalT
       if (veri.length > AZAMI) throw hata('buyuk');
       const bilgi = b64(await kilitle(h, 'b', yaz.encode(JSON.stringify({ ad, tur: (dosya.type || '').slice(0, 120), boyut: dosya.size, yap, ayar: yap ? ayar || undefined : undefined, yazici: yap ? yazici || undefined : undefined }))));
       const anahtarlar = await Promise.all(a.cihazlar.map(async (c) => ({ cihaz: c.id, anahtar: await sar(h, c.anahtar) })));
-      const id = await rpc(o, 'gonderi_basla', { p_ad: kime, p_cihaz: o.cihaz, p_bilgi: bilgi, p_boyut: veri.length, p_anahtarlar: anahtarlar });
+      const id = ortak ? await rpc(o, 'ortak_basla', { p_hedef: ortak.id, p_cihaz: o.cihaz, p_bilgi: bilgi, p_boyut: veri.length, p_anahtar: anahtarlar[0].anahtar }) : await rpc(o, 'gonderi_basla', { p_ad: kime, p_cihaz: o.cihaz, p_bilgi: bilgi, p_boyut: veri.length, p_anahtarlar: anahtarlar });
       await yukle(o, id, veri, ilerle);
       await rpc(o, 'gonderi_hazir', { p_gonderi: id });
       try { if (!o.acik) { o.acik = await rpc(o, 'cihaz_anahtar', { p_cihaz: o.cihaz }); await sakla(o); } await rpc(o, 'gonderi_benim', { p_gonderi: id, p_benim: await sar(h, o.acik) }); } catch { /* yalnızca kendi listemde adı görünmez */ }

@@ -83,13 +83,13 @@ public static class Yazici {
       int kez = t != null && d.PrinterSettings.Copies < t.adet ? t.adet : 1; for (int k = 0; k < kez; k++) { i = 0; d.Print(); } return not; // adet bilmeyen yazıcıya art arda gönderilir
     }
   }
-  static string PdfBas(string y, string ad, string yol, Tercih t) { using (var b = new Pdf.Belge(File.ReadAllBytes(yol))) return Bas(y, ad, b.Sayfa, i => { var s = b.Boy(i); return new SizeF(s.Width / 72 * 100, s.Height / 72 * 100); }, b.Ciz, false, t); }
-  public static string Yazdir(string yol, string istenen, Tercih t = null, string telefondan = null) {
+  static string PdfBas(string y, string ad, string yol, Tercih t, int sinir) { using (var b = new Pdf.Belge(File.ReadAllBytes(yol))) if (sinir > 0 && (long)b.Sayfa * (t == null ? 1 : t.adet) > sinir) throw new Hata("cok_sayfa"); else return Bas(y, ad, b.Sayfa, i => { var s = b.Boy(i); return new SizeF(s.Width / 72 * 100, s.Height / 72 * 100); }, b.Ciz, false, t); }
+  public static string Yazdir(string yol, string istenen, Tercih t = null, string telefondan = null, int sinir = 0) {
     // Telefonda seçilen yazıcı yoksa başka yazıcıya basılmaz: kâğıt yanlış odadan çıkmasın.
     if (telefondan != null && !Liste().Contains(telefondan)) throw new Hata("yazici_degismis");
     var y = telefondan ?? Secili(istenen); if (y == null) throw new Hata("yazici_yok"); if (Sanal(y)) throw new Hata("yazici_sanal");
     var uz = Path.GetExtension(yol).ToLowerInvariant(); var ad = Path.GetFileName(yol);
-    if (uz == ".pdf") return PdfBas(y, ad, yol, t);
+    if (uz == ".pdf") return PdfBas(y, ad, yol, t, sinir);
     if (Resim.Contains(uz)) {
       using (var m = new MemoryStream(File.ReadAllBytes(yol))) using (var r = new Bitmap(m)) {
         if (r.PropertyIdList.Contains(0x112)) { var o = r.GetPropertyItem(0x112).Value[0]; if (o == 3) r.RotateFlip(RotateFlipType.Rotate180FlipNone); else if (o == 6) r.RotateFlip(RotateFlipType.Rotate90FlipNone); else if (o == 8) r.RotateFlip(RotateFlipType.Rotate270FlipNone); }
@@ -98,7 +98,8 @@ public static class Yazici {
     }
     // Word, Excel ve PowerPoint önce PDF'e çevrilir, böylece tercihler onlarda da geçer. Çevrilemezse dosyanın kendi programı basar.
     if (!Ofis.Olur(uz)) throw new Hata("tur_yazdirilmaz");
-    var pdf = Ofis.PdfYap(yol); if (pdf != null) { try { return PdfBas(y, ad, pdf, t); } finally { try { File.Delete(pdf); } catch (IOException) { } } }
+    var pdf = Ofis.PdfYap(yol); if (pdf != null) { try { return PdfBas(y, ad, pdf, t, sinir); } finally { try { File.Delete(pdf); } catch (IOException) { } } }
+    if (sinir > 0) throw new Hata("program_yok"); // başkasının dosyası bilinmeyen bir programa açtırılmaz
     var p = new ProcessStartInfo(yol); var f = p.Verbs.Select(v => v.ToLowerInvariant()).ToList(); bool varsayilan = y == new PrinterSettings().PrinterName;
     if (!varsayilan && f.Contains("printto")) { p.Verb = "printto"; p.Arguments = "\"" + y + "\""; } else if (varsayilan && f.Contains("print")) p.Verb = "print"; else throw new Hata("program_yok");
     p.UseShellExecute = true; p.CreateNoWindow = true; p.WindowStyle = ProcessWindowStyle.Hidden; try { Process.Start(p); } catch (System.ComponentModel.Win32Exception) { throw new Hata("program_yok"); }
