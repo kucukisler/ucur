@@ -19,7 +19,7 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("Uçur")]
 [assembly: AssemblyProduct("Uçur")]
-[assembly: AssemblyVersion("1.12.0.0")]
+[assembly: AssemblyVersion("1.13.0.0")]
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.6.1")]
 
 namespace Ucur {
@@ -86,17 +86,17 @@ public class Yuzey : Panel { public Action<Graphics> Ciz; public Yuzey() { SetSt
 
 public class Ayar {
   public static string Klasor = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Ucur"), Uc = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "Uçur");
-  public List<Hesap> hesaplar = new List<Hesap>(); public string secili, yazici; public bool sessiz; public Dictionary<string, string> hedef = new Dictionary<string, string>(); static readonly object K = new object();
+  public List<Hesap> hesaplar = new List<Hesap>(); public string secili, yazici; public bool sessiz; public List<string> tanitildi = new List<string>(); public Dictionary<string, string> hedef = new Dictionary<string, string>(); static readonly object K = new object();
   static string Yol { get { return Path.Combine(Klasor, "hesaplar.dat"); } }
   public static Ayar Oku() {
     var a = new Ayar();
     try {
       var d = (Dictionary<string, object>)new JavaScriptSerializer().DeserializeObject(Encoding.UTF8.GetString(ProtectedData.Unprotect(File.ReadAllBytes(Yol), null, DataProtectionScope.CurrentUser)));
-      a.hesaplar = ((object[])d["hesaplar"]).Cast<Dictionary<string, object>>().Select(Hesap.Oku).ToList(); a.secili = (string)d["secili"]; a.yazici = (string)d["yazici"]; a.hedef = d.ContainsKey("hedef") ? ((Dictionary<string, object>)d["hedef"]).ToDictionary(x => x.Key, x => x.Value as string) : a.hedef; a.sessiz = d.ContainsKey("sessiz") && d["sessiz"] is bool && (bool)d["sessiz"];
+      a.hesaplar = ((object[])d["hesaplar"]).Cast<Dictionary<string, object>>().Select(Hesap.Oku).ToList(); a.secili = (string)d["secili"]; a.yazici = (string)d["yazici"]; if (d.ContainsKey("tanitildi")) a.tanitildi = ((IEnumerable<object>)d["tanitildi"]).Select(x => (string)x).ToList(); a.hedef = d.ContainsKey("hedef") ? ((Dictionary<string, object>)d["hedef"]).ToDictionary(x => x.Key, x => x.Value as string) : a.hedef; a.sessiz = d.ContainsKey("sessiz") && d["sessiz"] is bool && (bool)d["sessiz"];
     } catch (Exception) { /* ilk açılış ya da başka kullanıcının kaydı */ }
     return a;
   }
-  public void Yaz() { lock (K) { Directory.CreateDirectory(Klasor); var b = ProtectedData.Protect(Encoding.UTF8.GetBytes(new JavaScriptSerializer().Serialize(new Dictionary<string, object> { { "hesaplar", hesaplar.ToArray().Select(h => h.Yaz()).ToArray() }, { "secili", secili }, { "yazici", yazici }, { "sessiz", sessiz }, { "hedef", hedef } })), null, DataProtectionScope.CurrentUser); var g = Yol + ".yeni"; File.WriteAllBytes(g, b); if (File.Exists(Yol)) File.Replace(g, Yol, null); else File.Move(g, Yol); } }
+  public void Yaz() { lock (K) { Directory.CreateDirectory(Klasor); var b = ProtectedData.Protect(Encoding.UTF8.GetBytes(new JavaScriptSerializer().Serialize(new Dictionary<string, object> { { "hesaplar", hesaplar.ToArray().Select(h => h.Yaz()).ToArray() }, { "secili", secili }, { "yazici", yazici }, { "sessiz", sessiz }, { "hedef", hedef }, { "tanitildi", tanitildi.ToArray() } })), null, DataProtectionScope.CurrentUser); var g = Yol + ".yeni"; File.WriteAllBytes(g, b); if (File.Exists(Yol)) File.Replace(g, Yol, null); else File.Move(g, Yol); } }
 }
 
 public static class Dosyalar {
@@ -205,7 +205,7 @@ public partial class Pencere : Form {
     var sol = Kart(24, 70, 397, 418, g => {
       Gor.Yaz(g, "Gönder", Gor.Yazi(18, true), Gor.Mor, R(20, 18, 200, 28)); Gor.Kutu(g, R(20, 54, 357, 72), 14, Color.White, Color.FromArgb(138, 122, 148), true);
       if (dosya.Count == 0) Gor.Yaz(g, "Dosyayı buraya bırak", Gor.Yazi(15), Gor.Mor, R(58, 69, 170, 42)); else { Gor.Dosya(g, Gor.P(38), Gor.P(72)); Gor.Yaz(g, dosya.Count > 1 ? dosya.Count + " dosya" : Path.GetFileNameWithoutExtension(dosya[0]), Gor.Yazi(15, true), Gor.Mor, R(80, 69, 160, 22)); Gor.Yaz(g, Boyut(dosya), Gor.Yazi(13), Gor.Sol, R(80, 91, 160, 20)); }
-      if (kime != ben.ad && yap != "" && OnunPc() == null) { Gor.Yaz(g, "Önce @" + kime + " kendi bilgisayarında adına tıklayıp", Gor.Yazi(13), Gor.Uyari, R(20, 272, 357, 18)); Gor.Yaz(g, "“Herkes burada yazdırabilsin”i açmalı.", Gor.Yazi(13), Gor.Uyari, R(20, 290, 357, 18)); }
+      if (kime != ben.ad && yap != "" && OnunPc() == null) { Gor.Yaz(g, "@" + kime + " bilgisayarında Uçur eski ya da", Gor.Yazi(13), Gor.Uyari, R(20, 272, 357, 18)); Gor.Yaz(g, "yazdırma kapatılmış. Uçur’u güncellesin.", Gor.Yazi(13), Gor.Uyari, R(20, 290, 357, 18)); }
       if (durum != "") Gor.Yaz(g, durum, Gor.Yazi(13), Gor.Mor, R(120, 20, 257, 24), StringAlignment.Far);
     });
     Koy(sol, new Dugme(dosya.Count > 0 ? "Değiştir" : "Dosya seç", Tarz.Beyaz, (s, e) => { using (var d = new OpenFileDialog { Multiselect = true, Title = "Uçurulacak dosyayı seç" }) if (d.ShowDialog(this) == DialogResult.OK) Koy(d.FileNames); }) { Enabled = !mesgul }, 258, 69, 105, 42);
@@ -285,7 +285,7 @@ public partial class Pencere : Form {
     }
   }
   bool YenidenAc(bool iste = false) {
-    if (!hazir || mesgul || tazeleniyor || basiyor || girise || (Visible && !iste) || ben == null) return false;
+    if (!hazir || tanitim || mesgul || tazeleniyor || basiyor || girise || (Visible && !iste) || ben == null) return false;
     try { Process.Start(new ProcessStartInfo(Guncelle.Exe, "--guncel" + (iste ? "" : " --arka")) { UseShellExecute = false }); } catch (Exception e) { Trace.WriteLine(e); return false; }
     cik = true; Close(); return true;
   }
@@ -351,7 +351,7 @@ static class Program {
   static bool soylendi;
   static void Soyle(object e) {
     if (soylendi) return; soylendi = true; string net = "?"; try { using (var k = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\Full")) net = k.GetValue("Version") + " / " + k.GetValue("Release"); } catch (Exception) { }
-    var m = "Uçur 1.12\nWindows: " + Environment.OSVersion.Version + (Environment.Is64BitOperatingSystem ? " 64 bit" : " 32 bit") + "\n.NET: " + net + "\n\n" + e; if (m.Length > 1500) m = m.Substring(0, 1500);
+    var m = "Uçur 1.13\nWindows: " + Environment.OSVersion.Version + (Environment.Is64BitOperatingSystem ? " 64 bit" : " 32 bit") + "\n.NET: " + net + "\n\n" + e; if (m.Length > 1500) m = m.Substring(0, 1500);
     try { Directory.CreateDirectory(Ayar.Klasor); File.WriteAllText(Path.Combine(Ayar.Klasor, "hata.txt"), m); } catch (Exception) { }
     MessageBox.Show("Uçur açılamadı. Bu pencerenin görüntüsünü alıp gönder.\n\n" + m, "Uçur", MessageBoxButtons.OK, MessageBoxIcon.Error);
   }

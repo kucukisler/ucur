@@ -32,6 +32,7 @@ public partial class Pencere {
   List<Dictionary<string, object>> cihazlarim = new List<Dictionary<string, object>>(); DateTime cihazAn;
   static string CihazIz(List<Dictionary<string, object>> l) { return string.Join("|", l.Select(c => M(c, "id") + M(c, "ad"))); }
   async Task CihazBak(Hesap h) { var b = await api.Ben(h); var l = L(b, "cihazlar").Where(c => M(c, "id") != h.cihaz).ToList(); List<Dictionary<string, object>> or = null; try { or = await api.Ortaklar(h); } catch (Hata) { } if (h != ben) return; var bu = L(b, "cihazlar").FirstOrDefault(c => M(c, "id") == h.cihaz); buOrtak = bu != null && bu.ContainsKey("ortak") && true.Equals(bu["ortak"]);
+    if (bu != null && !tanitim && yazicilarim.Count > 0 && !ayar.hesaplar.Any(x => ayar.tanitildi.Contains(x.cihaz))) OrtakTanit(h, M(bu, "ad"));
     if (or != null) { foreach (var c in or) { string s; c["yazici"] = ayar.hedef.TryGetValue("yazici|" + M(c, "id"), out s) ? s : ""; } bool fark = CihazIz(or) != CihazIz(ortaklar); ortaklar = or; if (fark && !mesgul && !girise && !hesabim) Yerlestir(); }
     tercih = b.ContainsKey("yazdir") ? Tercih.Oku(b["yazdir"]) : null; foreach (var c in l) { var e = cihazlarim.FirstOrDefault(x => M(x, "id") == M(c, "id")); if (e != null) { e["yazici"] = M(c, "yazici"); e["yazicilar"] = c.ContainsKey("yazicilar") ? c["yazicilar"] : null; } } cihazAn = DateTime.UtcNow; if (CihazIz(l) == CihazIz(cihazlarim)) return; cihazlarim = l; if (!mesgul && !girise && !hesabim) Yerlestir(); }
   Dictionary<string, object> Hedef() { string id; return ben != null && ayar.hedef.TryGetValue(ben.ad, out id) ? cihazlarim.FirstOrDefault(c => M(c, "id") == id) : null; }
@@ -114,6 +115,23 @@ public partial class Pencere {
     if (sekme == 0) Koy(sag, new Dugme("Arkadaş ekle", Tarz.Beyaz, (s, e) => { var once = kime; if (YeniKisi("Ekle") && kime != ben.ad) { var a = kime; kime = once; var _ = Yap(h => api.Karar(h, a, "kabul"), "@" + a + " eklendi."); } }) { Enabled = !hesapIs }, 20, 358, 150, 42);
     if (sekme == 1 && n > 1) Koy(sag, new Dugme("Hepsini sil", Tarz.Beyaz, async (s, e) => { var ids = liste.Select(d => M(d, "id")).ToList(); if (Sor(ids.Count + " dosya silinsin mi?\n\nHenüz almayanlar artık alamaz.")) await Yap(async h => { foreach (var id in ids) await api.GonderiSil(h, id); }, "Hepsi silindi."); }) { Enabled = !hesapIs }, 20, 358, 150, 42);
     if (son_ > 0) { Koy(sag, new Dugme("Önceki", Tarz.Duz, (s, e) => { sayfa--; Yerlestir(); }) { Boy = 14, Enabled = sayfa > 0 }, 184, 358, 66, 42); Koy(sag, new Dugme((sayfa + 1) + " / " + (son_ + 1), Tarz.Duz, (s, e) => { }) { Boy = 14, Enabled = false, TabStop = false }, 252, 358, 52, 42); Koy(sag, new Dugme("Sonraki", Tarz.Duz, (s, e) => { sayfa++; Yerlestir(); }) { Boy = 14, Enabled = sayfa < son_ }, 306, 358, 70, 42); }
+  }
+  // Yazdırma her bilgisayarda açık gelir. Başındaki kişi bunu bir kez görür: bilgisayarın adını yazar ya da kapatır.
+  bool tanitim;
+  async void OrtakTanit(Hesap h, string ad) {
+    tanitim = true;
+    try {
+      if (!buOrtak) { await api.CihazOrtak(h, true); if (h == ben) buOrtak = true; } ayar.tanitildi.Add(h.cihaz); ayar.Yaz();
+      if (ad.StartsWith("Windows: ")) ad = ad.Substring(9); bool kapat = false; string yeni = ad;
+      using (var f = new Form { Text = "Uçur", Icon = Icon, FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false, MinimizeBox = false, TopMost = true, StartPosition = FormStartPosition.CenterScreen, BackColor = Color.White, AutoScaleMode = AutoScaleMode.None, ClientSize = new Size(Gor.P(440), Gor.P(318)) }) {
+        var z = new Yuzey { BackColor = Color.White, Dock = DockStyle.Fill }; f.Controls.Add(z);
+        z.Ciz = g => { Gor.Yaz(g, "Herkes bu yazıcıdan yazdırabilir", Gor.Yazi(20, true), Gor.Mor, R(20, 18, 400, 30)); var y = new[] { "Uçur kullanan herkes, sormadan bu bilgisayarın", "yazıcısından kâğıt çıkarabilir. Dosyalarını göremez,", "bilgisayara dosya bırakamaz." }; for (int i = 0; i < 3; i++) Gor.Yaz(g, y[i], Gor.Yazi(15), Gor.Mor, R(20, 56 + i * 22, 400, 22)); Gor.Yaz(g, "Bu bilgisayarın listede görünecek adı", Gor.Yazi(14), Gor.Mor, R(20, 134, 400, 20)); Gor.Kutu(g, R(20, 158, 400, 46), 12, Color.White, Gor.Cer); };
+        var t = new TextBox { BorderStyle = BorderStyle.None, Font = new Font("Segoe UI", 16 * Gor.O, GraphicsUnit.Pixel), MaxLength = 40, Text = ad, AccessibleName = "Bilgisayarın adı" }; Koy(z, t, 34, 170, 372, 24); t.SelectAll();
+        var d = new Dugme("Tamam", Tarz.Kirmizi, (s, e) => f.Close()); Koy(z, d, 20, 220, 400, 46); f.AcceptButton = d; Koy(z, new Dugme("Bu bilgisayarda yazdırılmasın", Tarz.Duz, (s, e) => { kapat = true; f.Close(); }) { Boy = 14 }, 20, 274, 400, 34);
+        f.ShowDialog(); if (t.Text.Trim() != "") yeni = t.Text.Trim();
+      }
+      if (kapat) { await api.CihazOrtak(h, false); if (h == ben) buOrtak = false; } else await api.CihazAd(h, h.cihaz, yeni); if (hesabim && h == ben) { Yerlestir(); ListeYukle(); }
+    } catch (Exception e) { System.Diagnostics.Trace.WriteLine(e); } finally { tanitim = false; }
   }
   async Task OrtakDegis() {
     var h = ben; bool ac = !buOrtak; string ad = null;
