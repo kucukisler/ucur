@@ -154,9 +154,9 @@ public class Sunucu {
     var son = await Rpc(h, "teslim_al", new { p_gonderi = g.id, p_cihaz = h.cihaz }).ConfigureAwait(false);
     if (son is bool && (bool)son) try { await Iste(HttpMethod.Delete, "/storage/v1/object/dosyalar/" + g.id, await Jeton(h).ConfigureAwait(false), null).ConfigureAwait(false); } catch (Hata) { /* saatlik bakım siler */ }
   }
-  public async Task Gonder(Hesap h, string kime, string yol) {
+  public async Task Gonder(Hesap h, string kime, string yol, string hedef = null) {
     var f = new FileInfo(yol); if (f.Length + 65 > 50000000) throw new Hata("buyuk"); if (f.Length == 0) throw new Hata("bos");
-    var a = await Alici(h, kime).ConfigureAwait(false); if (a.Count == 0) throw new Hata(kime == h.ad ? "baska_cihaz_yok" : "cihaz_yok");
+    var a = await Alici(h, kime).ConfigureAwait(false); if (hedef != null && kime == h.ad) { a = a.Where(c => c.Key == hedef).ToList(); if (a.Count == 0) throw new Hata("hedef_yok"); } if (a.Count == 0) throw new Hata(kime == h.ad ? "baska_cihaz_yok" : "cihaz_yok");
     byte[] k = Kripto.Rastgele(64), veri = null; string bilgi = null; object[] an = null;
     await Task.Run(() => {
       var ad = f.Name.Length > 180 ? f.Name.Substring(0, 170) + f.Extension : f.Name;

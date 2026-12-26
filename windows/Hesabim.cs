@@ -28,8 +28,20 @@ public partial class Pencere {
   bool Sor(string s) { return MessageBox.Show(this, s, "Uçur", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) == DialogResult.Yes; }
   static void Asagi(Control d, ContextMenuStrip m) { m.Show(d, new Point(0, d.Height)); }
 
+  // Kendime gönderirken hedef: bütün cihazlar, tek bir bilgisayar ya da tek bir telefon. Seçim hesapla birlikte hatırlanır.
+  List<Dictionary<string, object>> cihazlarim = new List<Dictionary<string, object>>(); DateTime cihazAn;
+  static string CihazIz(List<Dictionary<string, object>> l) { return string.Join("|", l.Select(c => M(c, "id") + M(c, "ad"))); }
+  async Task CihazBak(Hesap h) { var l = (await api.Cihazlar(h)).Where(c => M(c, "id") != h.cihaz).ToList(); if (h != ben) return; cihazAn = DateTime.UtcNow; if (CihazIz(l) == CihazIz(cihazlarim)) return; cihazlarim = l; if (!mesgul && !girise && !hesabim) Yerlestir(); }
+  Dictionary<string, object> Hedef() { string id; return ben != null && ayar.hedef.TryGetValue(ben.ad, out id) ? cihazlarim.FirstOrDefault(c => M(c, "id") == id) : null; }
+  string HedefAd(Dictionary<string, object> c) { return c == null ? "bütün cihazlarım" : M(c, "ad"); }
+  ContextMenuStrip HedefMenu() {
+    var m = new ContextMenuStrip(); var simdi = Hedef(); Action<string> sec = id => { if (id == null) ayar.hedef.Remove(ben.ad); else ayar.hedef[ben.ad] = id; ayar.Yaz(); durum = ""; Yerlestir(); };
+    m.Items.Add(new ToolStripMenuItem("Bütün cihazlarım", null, (s, e) => sec(null)) { Checked = simdi == null });
+    foreach (var tur in new[] { "bilgisayar", "telefon" }) { var l = cihazlarim.Where(c => M(c, "tur") == tur).ToList(); if (l.Count == 0) continue; m.Items.Add(new ToolStripSeparator()); m.Items.Add(new ToolStripMenuItem(tur == "telefon" ? "Telefonlarım" : "Bilgisayarlarım") { Enabled = false }); foreach (var c in l) { var id = M(c, "id"); m.Items.Add(new ToolStripMenuItem(M(c, "ad"), null, (s, e) => sec(id)) { Checked = simdi == c }); } }
+    return m;
+  }
   void HesapSayfasi() {
-    AcceptButton = null; Koy(this, new Dugme("Geri", Tarz.Duz, (s, e) => { hesabim = false; durum = ""; Yerlestir(); }) { BackColor = Gor.Sari }, 764, 14, 72, 44);
+    AcceptButton = null; Koy(this, new Dugme("Geri", Tarz.Duz, (s, e) => { hesabim = false; durum = ""; cihazAn = DateTime.MinValue; Yerlestir(); Tazele(); }) { BackColor = Gor.Sari }, 764, 14, 72, 44);
     var hs = ayar.hesaplar; int hson = Math.Max(0, (hs.Count - 1) / 2); hesapSayfa = Math.Min(hesapSayfa, hson); var bu = hs.Skip(hesapSayfa * 2).Take(2).ToList();
     var sol = Kart(24, 70, 397, 418, g => { Gor.Yaz(g, "Hesabım", Gor.Yazi(18, true), Gor.Mor, R(20, 18, 200, 28)); Gor.Yaz(g, "Bu bilgisayar", Gor.Yazi(14, true), Gor.Mor, R(20, 236, 200, 22)); });
     if (hson > 0) Koy(sol, new Dugme("Diğer hesaplar", Tarz.Duz, (s, e) => { hesapSayfa = hesapSayfa < hson ? hesapSayfa + 1 : 0; Yerlestir(); }) { Boy = 14 }, 257, 14, 120, 36);
